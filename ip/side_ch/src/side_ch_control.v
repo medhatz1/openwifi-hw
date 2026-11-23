@@ -266,6 +266,8 @@
 	reg iq_trigger;
 	reg [(TSF_TIMER_WIDTH-1):0] tsf_val_lock_by_iq_trigger;
 	`DEBUG_PREFIX reg [(bit_num-1):0] iq_count;
+	reg [bit_num:0] iq_issue_count; // reads issued to the dpram (fix: read whenever data is waiting)
+	reg iq_rd_pending;               // a dpram read was issued last cycle, its data is valid now
 	`DEBUG_PREFIX reg [1:0] iq_state;
 	reg [(GPIO_STATUS_WIDTH-1):0] gpio_status_reg;
   reg signed [(RSSI_HALF_DB_WIDTH-1):0] rssi_half_db_reg;
@@ -538,6 +540,8 @@
 
 			tsf_val_lock_by_iq_trigger <= 0;
 			iq_count <= 0;
+			iq_issue_count <= 0;
+			iq_rd_pending <= 0;
 
 			iq_state <= IQ_WAIT_FOR_CONDITION;
 		end else begin
@@ -621,6 +625,8 @@
 						side_info_iq <= 0;
 						side_info_iq_valid <= 0;
 						iq_count <= 0;
+						iq_issue_count <= 0;
+						iq_rd_pending <= 0;
 						if (iq_trigger) begin
 							iq_raddr <= iq_waddr - pre_trigger_len;
 							tsf_val_lock_by_iq_trigger <= tsf_runtime_val;
@@ -640,15 +646,27 @@
 					end
 
 					IQ_INFO_TO_M_AXIS: begin
-						side_info_iq <= side_info_iq_dpram;
-						side_info_iq_valid <= iq_strobe_inner;
-
-						if (iq_strobe_inner) begin
+						// Original logic advanced iq_raddr only on iq_strobe_inner, with a 1-cycle dpram latency.
+						// With a bursty source (openofdm_tx output pauses while the IFFT works) it skipped one
+						// sample and repeated the next at every pause, and the last pre_trigger_len+ samples were
+						// never sent. Fix: issue a read whenever a written sample is waiting (iq_raddr != iq_waddr),
+						// and use the dpram output one cycle later (iq_rd_pending). Independent of input gaps.
+						if (iq_issue_count <= iq_len_target && iq_raddr != iq_waddr) begin
 							iq_raddr <= iq_raddr + 1;
-							iq_count <= iq_count + 1;
+							iq_issue_count <= iq_issue_count + 1;
+							iq_rd_pending <= 1;
+						end else begin
+							iq_rd_pending <= 0;
 						end
-						if (iq_count == iq_len_target) begin
-							iq_state <= IQ_WAIT_FOR_CONDITION;
+
+						side_info_iq <= side_info_iq_dpram;
+						side_info_iq_valid <= iq_rd_pending;
+
+						if (iq_rd_pending) begin
+							iq_count <= iq_count + 1;
+							if (iq_count == iq_len_target) begin
+								iq_state <= IQ_WAIT_FOR_CONDITION;
+							end
 						end
 					end
 				endcase

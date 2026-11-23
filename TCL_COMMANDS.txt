@@ -1,0 +1,115 @@
+openwifi on ZC702 - Tcl commands
+================================
+How to use: open Vivado 2025.1, go to the Tcl Console at the bottom,
+paste ONE line and press Enter. Each command opens the right project by itself.
+Do not run two commands at the same time. Keep the laptop from sleeping during long runs.
+
+
+1) OPEN THE FULL SYSTEM (best for the discussion)  ~1 min
+---------------------------------------------------------
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/open_stage4_bd.tcl
+
+  Opens the stage4 project and the complete block design (ARM + 2 DMA + 6 openwifi IPs).
+  Then: in the diagram drop-down choose "Interfaces View", press Fit (4 arrows).
+  Double-click a block to see its settings, click + to see its pins.
+
+
+2) SHOW THE RESULTS THAT ARE ALREADY SAVED (no waiting)
+-------------------------------------------------------
+open_run synth_1
+  (after command 1) opens the synthesized design. ~2 min
+
+report_utilization -name util_1
+  (after open_run) shows LUT / FF / BRAM / DSP per block in a Vivado tab.
+  Click the arrow next to sys_stage4_i to see every block.
+
+Text files with the numbers (open with Notepad, no Vivado needed):
+  ip/system_test/stage4/utilization.txt
+  ip/system_test/stage4/utilization_hier.txt
+
+
+3) SIMULATIONS (demo in front of the doctors)
+---------------------------------------------
+Transmitter waveform  ~1 min
+source C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_tx/run_tx_demo.tcl
+
+Receiver waveform, look for the fcs_ok pulse near 54 us  ~2.5 min (first time up to ~9 min)
+source C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_rx/run_rx_demo.tcl
+
+xpu FIFO helper  ~30 s
+source C:/Users/20103/Desktop/openwifi-hw/ip/xpu/run_fifo_demo.tcl
+
+Transmitter + side channel block design test (1008/1008 samples)
+source C:/Users/20103/Desktop/openwifi-hw/ip/tx_sidech_tb/run_tx_sidech_sim.tcl
+
+After a waveform opens: double-click the waveform tab to maximize, then press Zoom Fit.
+Do NOT press |< in the top toolbar (it restarts the simulation).
+
+
+4) SYSTEM INTEGRATION STAGES (each prints "### RESULT: PASS" in the Tcl Console)
+--------------------------------------------------------------------------------
+Stage 1: openofdm_tx -> openofdm_rx
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage1/run_stage1.tcl
+
+Stage 2: tx_intf + openofdm_tx with the driver register sequence
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage2/run_stage2.tcl
+
+Stage 3: all 6 IPs in a loop (best simulation result)  ~6 min
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage3/run_stage3.tcl
+  Read the lines that start with ### in the Tcl Console:
+  backoff_done, short/long preamble detected, header valid, fcs_ok=1,
+  RX DMA packet to PS: 15 words, RESULT: PASS
+
+
+Stage 3 WITH ORGANISED WAVEFORM (whole system output, best for showing)  ~7 min
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage3/run_stage3_waves.tcl
+  Groups: 1 driver TX DMA, 2 xpu, 3 transmitter IQ, 4 receiver input,
+  5 receiver (preamble, header, bytes, fcs_ok), 6 RX DMA to PS, 7 side channel
+
+5) SYNTHESIS OF THE FULL SYSTEM (do NOT run in front of the doctors)  25-40 min
+------------------------------------------------------------------------------
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/synth_stage4.tcl
+  Re-runs synthesis and rewrites utilization.txt / utilization_hier.txt.
+  When the "Synthesis Completed" box appears, press Cancel (implementation is not ready yet).
+
+
+6) REBUILD PROJECTS FROM SCRATCH (only if a build folder is deleted)
+--------------------------------------------------------------------
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage1/build_stage1.tcl
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage2/build_stage2.tcl
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage3/build_stage3.tcl
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/build_stage4.tcl
+source C:/Users/20103/Desktop/openwifi-hw/ip/build_tx_sidech_bd.tcl
+
+Old stage4 project only (the reset fix is already inside build_stage4.tcl):
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/fix_resets.tcl
+
+
+7) VITERBI DECODER CHOICE (receiver)
+------------------------------------
+source C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_rx/use_xilinx_viterbi.tcl
+  AMD Viterbi (current, needs the licence, WORKS)
+source C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_rx/use_open_viterbi.tcl
+  Open-source Viterbi (no licence, does NOT decode correctly yet)
+
+
+8) EXPORT PICTURES OF THE BLOCK DESIGN
+--------------------------------------
+write_bd_layout -force -format pdf -orientation landscape -file C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/sys_stage4_bd.pdf
+write_bd_layout -force -format svg -file C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/sys_stage4_interfaces.svg
+  (after command 1; choose the view you want first)
+
+
+Useful single commands
+----------------------
+close_sim -force          stop a running simulation
+close_project             close the current project
+regenerate_bd_layout      tidy the block design drawing
+validate_bd_design        check the block design for errors
+
+
+Where things are
+----------------
+report/                       report PDF and PowerPoint
+ip/system_test/build/stageN   Vivado projects of each stage
+ip/system_test/stageN         scripts, testbenches, results

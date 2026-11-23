@@ -1,0 +1,40 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
+| Date         : Tue Oct 27 13:10:30 2026
+| Host         : ZEDAN running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 2 -file C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage4/utilization_hier.txt
+| Design       : sys_stage4_wrapper
+| Device       : xc7z020clg484-1
+| Speed File   : -1
+| Design State : Synthesized
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|        Instance        |             Module            | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| sys_stage4_wrapper     |                         (top) |      39059 |      37661 |     361 | 1037 | 53039 |     90 |     41 |        134 |
+|   (sys_stage4_wrapper) |                         (top) |          0 |          0 |       0 |    0 |     0 |      0 |      0 |          0 |
+|   sys_stage4_i         |                    sys_stage4 |      39059 |      37661 |     361 | 1037 | 53039 |     90 |     41 |        134 |
+|     xpu_0              |            sys_stage4_xpu_0_0 |       3329 |       3329 |       0 |    0 |  3153 |      0 |      3 |          4 |
+|     axi_dma_0          |        sys_stage4_axi_dma_0_0 |       2919 |       2696 |      32 |  191 |  4498 |      8 |      2 |          0 |
+|     axi_dma_1          |        sys_stage4_axi_dma_1_0 |       2919 |       2696 |      32 |  191 |  4498 |      8 |      2 |          0 |
+|     axi_mem_intercon   | sys_stage4_axi_mem_intercon_0 |        760 |        701 |      10 |   49 |   963 |      0 |      0 |          0 |
+|     openofdm_rx_0      |    sys_stage4_openofdm_rx_0_0 |      20479 |      19933 |      43 |  503 | 30470 |     10 |     10 |        109 |
+|     openofdm_tx_0      |    sys_stage4_openofdm_tx_0_0 |       3395 |       3191 |     168 |   36 |  3474 |      0 |      8 |         12 |
+|     ps7_axi_periph     |   sys_stage4_ps7_axi_periph_0 |        725 |        660 |       0 |   65 |   700 |      0 |      0 |          0 |
+|     rx_intf_0          |        sys_stage4_rx_intf_0_0 |       1035 |       1019 |      16 |    0 |  1427 |     16 |      0 |          0 |
+|     side_ch_0          |        sys_stage4_side_ch_0_0 |       1182 |       1182 |       0 |    0 |  1321 |     14 |      3 |          0 |
+|     tx_intf_0          |        sys_stage4_tx_intf_0_0 |       2254 |       2194 |      60 |    0 |  2455 |     34 |     13 |          9 |
++------------------------+-------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+
+

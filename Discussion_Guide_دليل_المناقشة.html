@@ -1,0 +1,110 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل المناقشة - openwifi</title><style>
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#F4F6F8;color:#0F1B2D;max-width:900px;margin:0 auto;padding:24px 20px 60px;line-height:1.9;font-size:18px}
+h1{font-size:28px;border-bottom:3px solid #4FB6A6;padding-bottom:8px}
+h2{font-size:22px;margin-top:32px;color:#1E7F73;background:#fff;padding:8px 14px;border-radius:8px;border-right:6px solid #4FB6A6}
+li{margin:6px 0} p{margin:8px 0}
+bdi{font-family:Consolas,"Segoe UI",monospace;font-size:0.95em;color:#16263D;unicode-bidi:isolate}
+@media print{body{background:#fff}}
+</style></head><body>
+<h1>دليل المناقشة: <bdi dir="ltr">openwifi</bdi> على <bdi dir="ltr">FPGA</bdi> (اقرأه قبل ما تدخل)</h1>
+<h2><bdi dir="ltr">1</bdi>. الفكرة في <bdi dir="ltr">30</bdi> ثانية</h2>
+<ul>
+<li>كارت الـ <bdi dir="ltr">Wi-Fi</bdi> العادي &quot;صندوق مقفول&quot;. <bdi dir="ltr">openwifi</bdi> كارت <bdi dir="ltr">Wi-Fi</bdi> مفتوح المصدر، كل خطوة فيه مكتوبة <bdi dir="ltr">Verilog</bdi></li>
+<li>الشريحة <bdi dir="ltr">Zynq</bdi> فيها جزئين: <bdi dir="ltr">ARM</bdi> بيشغّل <bdi dir="ltr">Linux</bdi> (يبني الـ <bdi dir="ltr">packet</bdi>)، و <bdi dir="ltr">FPGA</bdi> (الكود بتاعنا) بيحوّل الـ <bdi dir="ltr">packet</bdi> لإشارة والعكس</li>
+<li>كارت الراديو <bdi dir="ltr">AD9361</bdi> بيحوّل الأرقام لموجة على الأنتينا</li>
+<li>شغلنا: نشغّل المشروع في <bdi dir="ltr">Vivado</bdi>، نفهم كل بلوك، ونثبت بالـ <bdi dir="ltr">simulation</bdi> إنه شغال</li>
+<li>ليه <bdi dir="ltr">hardware</bdi>؟ لأن الـ <bdi dir="ltr">ACK</bdi> لازم يتبعت في <bdi dir="ltr">10–16</bdi> ميكروثانية (<bdi dir="ltr">SIFS</bdi>)، والـ <bdi dir="ltr">software</bdi> مش بيلحق</li>
+</ul>
+<h2><bdi dir="ltr">2</bdi>. البلوكات الـ <bdi dir="ltr">6</bdi> (فولدر <bdi dir="ltr">ip</bdi>)</h2>
+<ul>
+<li><bdi dir="ltr">tx_intf</bdi>: بياخد الـ <bdi dir="ltr">packet</bdi> من <bdi dir="ltr">Linux</bdi> ويديه للمرسل، وبعدين يودّي الإشارة للـ <bdi dir="ltr">DAC</bdi></li>
+<li><bdi dir="ltr">openofdm_tx</bdi>: المرسل</li>
+<li><bdi dir="ltr">rx_intf</bdi>: بياخد العينات من الـ <bdi dir="ltr">ADC</bdi> ويديها للمستقبل</li>
+<li><bdi dir="ltr">openofdm_rx</bdi>: المستقبل</li>
+<li><bdi dir="ltr">xpu</bdi>: الـ <bdi dir="ltr">low MAC</bdi> (يسمع القناة قبل الإرسال <bdi dir="ltr">CSMA/CA</bdi>، يبعت <bdi dir="ltr">ACK</bdi>، التوقيت)</li>
+<li><bdi dir="ltr">side_ch</bdi>: بيطلّع معلومات داخلية (<bdi dir="ltr">CSI</bdi>) للتحليل</li>
+</ul>
+<h2><bdi dir="ltr">3</bdi>. مسار الإشارة (<bdi dir="ltr">System flow</bdi>)</h2>
+<ul>
+<li>إرسال: <bdi dir="ltr">Linux</bdi> ← <bdi dir="ltr">tx_intf</bdi> ← <bdi dir="ltr">openofdm_tx</bdi> ← <bdi dir="ltr">tx_intf</bdi> ← <bdi dir="ltr">DAC</bdi> ← الأنتينا</li>
+<li>استقبال: الأنتينا ← <bdi dir="ltr">ADC</bdi> ← <bdi dir="ltr">rx_intf</bdi> ← <bdi dir="ltr">openofdm_rx</bdi> ← <bdi dir="ltr">Linux</bdi></li>
+<li><bdi dir="ltr">xpu</bdi> جنب الاتنين وبيقرر امتى نبعت</li>
+</ul>
+<h2><bdi dir="ltr">4</bdi>. المرسل في جملة لكل خطوة</h2>
+<p><bdi dir="ltr">packet</bdi> ← <bdi dir="ltr">preamble</bdi> (<bdi dir="ltr">STF/LTF</bdi> من <bdi dir="ltr">ROM</bdi>) ← <bdi dir="ltr">SIGNAL</bdi> (السرعة والطول) ← <bdi dir="ltr">data + CRC</bdi> ← <bdi dir="ltr">scrambler</bdi> ← <bdi dir="ltr">convolutional encoder</bdi> (بتات زيادة لتصحيح الأخطاء) ← <bdi dir="ltr">puncturing + interleaving</bdi> ← <bdi dir="ltr">modulation</bdi> (<bdi dir="ltr">BPSK…64-QAM</bdi>) ← <bdi dir="ltr">pilots</bdi> ← <bdi dir="ltr">IFFT 64</bdi> ← <bdi dir="ltr">cyclic prefix</bdi> ← عينات <bdi dir="ltr">IQ</bdi></p>
+<h2><bdi dir="ltr">5</bdi>. المستقبل = المرسل بالعكس</h2>
+<p>يلاقي الـ <bdi dir="ltr">packet</bdi> من الـ <bdi dir="ltr">STF</bdi> ← يتزامن بالـ <bdi dir="ltr">LTF</bdi> ← يشيل الـ <bdi dir="ltr">CP</bdi> ← <bdi dir="ltr">FFT</bdi> ← <bdi dir="ltr">equalizer</bdi> (يشيل أثر القناة) ← <bdi dir="ltr">demodulation</bdi> ← <bdi dir="ltr">de-interleave</bdi> ← <bdi dir="ltr">Viterbi</bdi> (يصلّح الأخطاء) ← <bdi dir="ltr">descramble</bdi> ← يقرا <bdi dir="ltr">SIG</bdi> ← <bdi dir="ltr">bytes</bdi> ← يتأكد من الـ <bdi dir="ltr">CRC</bdi></p>
+<h2><bdi dir="ltr">6</bdi>. احنا عملنا إيه خطوة بخطوة</h2>
+<ol>
+<li>نزلنا الكود من <bdi dir="ltr">GitHub</bdi> وثبتنا <bdi dir="ltr">Vivado 2025.1</bdi> (لأن <bdi dir="ltr">2022.2</bdi> رفض يتحمل)</li>
+<li>عملنا <bdi dir="ltr">project</bdi> لكل بلوك من الـ <bdi dir="ltr">Tcl script</bdi> بتاعه للبوردة <bdi dir="ltr">zc706_fmcs2</bdi> (الشريحة <bdi dir="ltr">xc7z045ffg900-2</bdi>)</li>
+<li>السكربتات مكتوبة لـ <bdi dir="ltr">Linux</bdi>، فصلحنا أمر <bdi dir="ltr">bash</bdi> (<bdi dir="ltr">get_git_rev.sh</bdi>) جوه الـ <bdi dir="ltr">Tcl console</bdi></li>
+<li>شغلنا الـ <bdi dir="ltr">testbenches</bdi>: ضفنا ملفات ناقصة، حددنا الـ <bdi dir="ltr">top module</bdi>، وشغلنا <bdi dir="ltr">simulation</bdi></li>
+<li>جبنا <bdi dir="ltr">license</bdi> مجانية (<bdi dir="ltr">evaluation</bdi>) لبلوك الـ <bdi dir="ltr">Viterbi</bdi> من <bdi dir="ltr">AMD</bdi> (لحد فبراير <bdi dir="ltr">2027</bdi>)</li>
+<li>لقينا <bdi dir="ltr">bug</bdi> بسبب <bdi dir="ltr">Vivado 2025</bdi> في المستقبل وصلحناه، والمستقبل فك <bdi dir="ltr">packet</bdi> صح</li>
+</ol>
+<h2><bdi dir="ltr">7</bdi>. النتايج (<bdi dir="ltr">6</bdi> من <bdi dir="ltr">7 testbenches</bdi> شغالين)</h2>
+<ul>
+<li><bdi dir="ltr">dot11_tx_tb</bdi> (المرسل): <bdi dir="ltr">18,864</bdi> عينة <bdi dir="ltr">IQ = 943</bdi> ميكروثانية. اتأكدنا بسكربت إن الـ <bdi dir="ltr">STF</bdi> بيتكرر كل <bdi dir="ltr">16</bdi> (<bdi dir="ltr">144/144</bdi>) والـ <bdi dir="ltr">LTF</bdi> كل <bdi dir="ltr">64</bdi> (<bdi dir="ltr">64/64</bdi>) والـ <bdi dir="ltr">CP</bdi> صح</li>
+<li><bdi dir="ltr">dot11_tb</bdi> (المستقبل): فك <bdi dir="ltr">packet 802.11n: MCS 7</bdi>، طول <bdi dir="ltr">14 byte</bdi>، البيانات <bdi dir="ltr">00 01 … 09</bdi>، و <bdi dir="ltr">fcs_ok = 1</bdi> يعني الـ <bdi dir="ltr">CRC</bdi> صح</li>
+<li><bdi dir="ltr">adc_intf_tb</bdi>: البيانات بتعدي من ساعة <bdi dir="ltr">40 MHz</bdi> لساعة <bdi dir="ltr">100 MHz</bdi> صح</li>
+<li><bdi dir="ltr">rand_gen_tb</bdi>: كل القيم من <bdi dir="ltr">0</bdi> لـ <bdi dir="ltr">255</bdi> ظهرت ومفيش تكرار</li>
+<li><bdi dir="ltr">fifo_sample_delay_tb</bdi> و <bdi dir="ltr">mv_avg_tb</bdi>: شغالين</li>
+<li><bdi dir="ltr">dot11_side_ch_tb</bdi>: مش شغال لأنه قديم (بيستخدم حوالي <bdi dir="ltr">15</bdi> إشارة مش موجودة في الكود الحالي)</li>
+</ul>
+<h2><bdi dir="ltr">8</bdi>. المشاكل اللي حليناها</h2>
+<ul>
+<li><bdi dir="ltr">Vivado 2022.2</bdi> مش راضي يتحمل (<bdi dir="ltr">BadRequest</bdi>) ← استخدمنا <bdi dir="ltr">2025.1</bdi></li>
+<li>سكربتات <bdi dir="ltr">Linux</bdi> بس ← عملنا <bdi dir="ltr">override</bdi> في الـ <bdi dir="ltr">Tcl</bdi></li>
+<li>&quot;<bdi dir="ltr">Module not found</bdi>&quot; ← ضفنا ملفات <bdi dir="ltr">mv_avg.v</bdi> و <bdi dir="ltr">rand_gen.v</bdi></li>
+<li>سكربت <bdi dir="ltr">adc_intf</bdi> بيستخدم شريحة <bdi dir="ltr">UltraScale</bdi>+ مش متثبتة ← عملناه على <bdi dir="ltr">Zynq-7000</bdi></li>
+<li>الـ <bdi dir="ltr">Viterbi</bdi> مقفول (محتاج <bdi dir="ltr">license</bdi>) ← جبنا <bdi dir="ltr">license</bdi> من <bdi dir="ltr">AMD</bdi>، و <bdi dir="ltr">Vivado</bdi> على <bdi dir="ltr">Windows</bdi> بيقراها من فولدر <bdi dir="ltr">AppData</bdi>\<bdi dir="ltr">Roaming</bdi>\<bdi dir="ltr">XilinxLicense</bdi></li>
+<li>أهم <bdi dir="ltr">bug</bdi>: بعد الترقية لـ <bdi dir="ltr">2025</bdi>، الـ <bdi dir="ltr">ROM</bdi> اللي اسمها <bdi dir="ltr">rot_lut</bdi> بقى ليها <bdi dir="ltr">enable pin</bdi> على البورت التاني، والكود مش موصّله، فالـ <bdi dir="ltr">equalizer</bdi> كان بيطلّع أصفار. لقيناه من ملفات الخرج وخليناه <bdi dir="ltr">Always Enabled</bdi></li>
+</ul>
+<h2><bdi dir="ltr">9</bdi>. المشاكل اللي لسه موجودة</h2>
+<ul>
+<li>لسه ما عملناش <bdi dir="ltr">bitstream</bdi> كامل (محتاج <bdi dir="ltr">ADI HDL</bdi> و <bdi dir="ltr">Vivado 2022.2</bdi>)</li>
+<li>لسه ما جربناش على البوردة الحقيقية مع الراديو</li>
+<li><bdi dir="ltr">4</bdi> بلوكات مفيش ليهم <bdi dir="ltr">testbench: tx_intf</bdi> و <bdi dir="ltr">side_ch</bdi> و <bdi dir="ltr">top level</bdi> بتاع <bdi dir="ltr">xpu</bdi> و <bdi dir="ltr">rx_intf</bdi></li>
+<li><bdi dir="ltr">dot11_side_ch_tb</bdi> محتاج يتكتب من جديد</li>
+<li>التصليحات متسجلة في الـ <bdi dir="ltr">project</bdi> بس، لو اتعمل من الـ <bdi dir="ltr">script</bdi> تاني لازم تتعاد</li>
+<li>الـ <bdi dir="ltr">testbenches</bdi> مفيهاش <bdi dir="ltr">PASS/FAIL</bdi> تلقائي</li>
+</ul>
+<h2><bdi dir="ltr">10</bdi>. الخطوات الجاية</h2>
+<p><bdi dir="ltr">loopback</bdi> (خرج المرسل يدخل المستقبل) ← نحط التصليحات في السكربتات ← <bdi dir="ltr">testbenches</bdi> جديدة ← <bdi dir="ltr">bitstream</bdi> على <bdi dir="ltr">2022.2</bdi> ← تجربة على البوردة</p>
+<h2><bdi dir="ltr">11</bdi>. الاختصارات</h2>
+<ul>
+<li><bdi dir="ltr">FPGA = Field-Programmable Gate Array</bdi>: شريحة تتبرمج تبقى أي دايرة</li>
+<li><bdi dir="ltr">SoC = System on Chip</bdi>: شريحة فيها معالج + <bdi dir="ltr">FPGA</bdi> (<bdi dir="ltr">Zynq</bdi>)</li>
+<li><bdi dir="ltr">PS / PL = Processing System / Programmable Logic</bdi>: جزء الـ <bdi dir="ltr">ARM</bdi> / جزء الـ <bdi dir="ltr">FPGA</bdi></li>
+<li><bdi dir="ltr">HDL / RTL = Hardware Description Language / Register Transfer Level</bdi>: كود <bdi dir="ltr">Verilog</bdi></li>
+<li><bdi dir="ltr">IP = Intellectual Property core</bdi>: بلوك جاهز من <bdi dir="ltr">AMD</bdi></li>
+<li><bdi dir="ltr">TB = Testbench</bdi>: كود بيختبر بلوك</li>
+<li><bdi dir="ltr">XSim = Vivado Simulator</bdi>، <bdi dir="ltr">Tcl</bdi> = لغة السكربتات في <bdi dir="ltr">Vivado</bdi></li>
+<li><bdi dir="ltr">SDR = Software Defined Radio</bdi>: راديو معالجته رقمية</li>
+<li><bdi dir="ltr">PHY = Physical layer</bdi>: الطبقة اللي بتبعت الإشارة</li>
+<li><bdi dir="ltr">MAC = Medium Access Control</bdi>: مين يبعت امتى</li>
+<li><bdi dir="ltr">OFDM = Orthogonal Frequency Division Multiplexing</bdi>: البيانات على <bdi dir="ltr">64</bdi> تردد في نفس الوقت</li>
+<li><bdi dir="ltr">IQ = In-phase / Quadrature</bdi>: كل عينة رقمين</li>
+<li><bdi dir="ltr">ADC / DAC = Analog-to-Digital / Digital-to-Analog Converter</bdi></li>
+<li><bdi dir="ltr">FFT / IFFT</bdi> = (<bdi dir="ltr">Inverse</bdi>) <bdi dir="ltr">Fast Fourier Transform</bdi>: تحويل بين الزمن والتردد</li>
+<li><bdi dir="ltr">MCS = Modulation and Coding Scheme</bdi>: درجة السرعة (<bdi dir="ltr">MCS0 … MCS7</bdi>)</li>
+<li><bdi dir="ltr">STF / LTF = Short / Long Training Field</bdi>: إشارات معروفة في أول الـ <bdi dir="ltr">packet</bdi> للاكتشاف والتزامن</li>
+<li><bdi dir="ltr">SIG = Signal field</bdi>: الهيدر (السرعة والطول)</li>
+<li><bdi dir="ltr">CRC / FCS = Cyclic Redundancy Check / Frame Check Sequence: checksum 32</bdi> بت</li>
+<li><bdi dir="ltr">CP / GI = Cyclic Prefix / Guard Interval</bdi>: حماية من الانعكاسات</li>
+<li><bdi dir="ltr">CSMA/CA = Carrier Sense Multiple Access / Collision Avoidance</bdi>: اسمع قبل ما تبعت</li>
+<li><bdi dir="ltr">ACK = Acknowledgement</bdi>، <bdi dir="ltr">SIFS = Short Inter-Frame Space</bdi> (<bdi dir="ltr">10–16 µs</bdi>)</li>
+<li><bdi dir="ltr">HT = High Throughput</bdi> (<bdi dir="ltr">802.11n</bdi>)، <bdi dir="ltr">L- = Legacy</bdi> (<bdi dir="ltr">802.11a/g</bdi>)</li>
+</ul>
+<h2><bdi dir="ltr">12</bdi>. أسئلة متوقعة</h2>
+<ul>
+<li>ليه <bdi dir="ltr">FPGA</bdi> مش <bdi dir="ltr">software</bdi>؟ عشان ميعاد الـ <bdi dir="ltr">ACK 10</bdi>–<bdi dir="ltr">16 µs</bdi> والـ <bdi dir="ltr">FPGA</bdi> بيشتغل بالتوازي</li>
+<li>اتأكدتوا إزاي؟ المرسل: سكربت على الخرج. المستقبل: فك <bdi dir="ltr">packet</bdi> وطلع <bdi dir="ltr">fcs_ok = 1</bdi></li>
+<li>إيه أصعب مشكلة؟ <bdi dir="ltr">bug</bdi> الـ <bdi dir="ltr">rot_lut</bdi> بعد الترقية لـ <bdi dir="ltr">Vivado 2025</bdi></li>
+<li>ليه مش <bdi dir="ltr">Vivado 2022.2</bdi>؟ التحميل فشل، والخطة نجيبه من الجامعة</li>
+<li>إيه اللي ناقص؟ <bdi dir="ltr">bitstream</bdi> كامل وتجربة على البوردة و <bdi dir="ltr">testbenches</bdi> لـ <bdi dir="ltr">4</bdi> بلوكات</li>
+<li>لو مش عارف: &quot;ده الجزء اللي لسه بندرسه، والخطوة الجاية نعمله <bdi dir="ltr">testbench</bdi>&quot;</li>
+</ul>
+</body></html>

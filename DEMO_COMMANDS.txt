@@ -1,0 +1,13 @@
+openwifi demo - paste one line into Vivado Tcl Console and press Enter
+
+Transmitter (about 1 min):
+source C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_tx/run_tx_demo.tcl
+
+Receiver (about 2.5 min) - check fcs_ok pulse near 54 us:
+source C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_rx/run_rx_demo.tcl
+
+xpu FIFO helper (about 30 s):
+source C:/Users/20103/Desktop/openwifi-hw/ip/xpu/run_fifo_demo.tcl
+
+After it finishes: double-click the waveform tab to maximize, then press Zoom Fit
+Do NOT press the |< button in the top toolbar (it restarts the simulation)

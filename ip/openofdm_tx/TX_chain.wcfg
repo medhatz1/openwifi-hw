@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="dot11_tx_tb_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="dot11_tx_tb" />
+            <top_module name="glbl" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
+      <ZoomEndTime time="40.000001 us"></ZoomEndTime>
+      <Cursor1Time time="40.000000 us"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="206"></NameColumnWidth>
+      <ValueColumnWidth column_width="95"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="13" />
+   <wvobject fp_name="group218" type="group">
+      <obj_property name="label">0_control</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/clk" type="logic">
+         <obj_property name="ElementShortName">clk</obj_property>
+         <obj_property name="ObjectShortName">clk</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/phy_tx_start" type="logic">
+         <obj_property name="ElementShortName">phy_tx_start</obj_property>
+         <obj_property name="ObjectShortName">phy_tx_start</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/phy_tx_started" type="logic">
+         <obj_property name="ElementShortName">phy_tx_started</obj_property>
+         <obj_property name="ObjectShortName">phy_tx_started</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/phy_tx_done" type="logic">
+         <obj_property name="ElementShortName">phy_tx_done</obj_property>
+         <obj_property name="ObjectShortName">phy_tx_done</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/state1" type="array">
+         <obj_property name="ElementShortName">state1[1:0]</obj_property>
+         <obj_property name="ObjectShortName">state1[1:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/state11" type="array">
+         <obj_property name="ElementShortName">state11[2:0]</obj_property>
+         <obj_property name="ObjectShortName">state11[2:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/state2" type="array">
+         <obj_property name="ElementShortName">state2[1:0]</obj_property>
+         <obj_property name="ObjectShortName">state2[1:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/state3" type="array">
+         <obj_property name="ElementShortName">state3[2:0]</obj_property>
+         <obj_property name="ObjectShortName">state3[2:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group227" type="group">
+      <obj_property name="label">1_BRAM_input</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bram_addr" type="array">
+         <obj_property name="ElementShortName">bram_addr[9:0]</obj_property>
+         <obj_property name="ObjectShortName">bram_addr[9:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bram_din" type="array">
+         <obj_property name="ElementShortName">bram_din[63:0]</obj_property>
+         <obj_property name="ObjectShortName">bram_din[63:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group230" type="group">
+      <obj_property name="label">2_CRC32</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/crc_en" type="logic">
+         <obj_property name="ElementShortName">crc_en</obj_property>
+         <obj_property name="ObjectShortName">crc_en</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/crc_data" type="array">
+         <obj_property name="ElementShortName">crc_data[3:0]</obj_property>
+         <obj_property name="ObjectShortName">crc_data[3:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/pkt_fcs" type="array">
+         <obj_property name="ElementShortName">pkt_fcs[31:0]</obj_property>
+         <obj_property name="ObjectShortName">pkt_fcs[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group234" type="group">
+      <obj_property name="label">3_Scrambler</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bit_scram" type="logic">
+         <obj_property name="ElementShortName">bit_scram</obj_property>
+         <obj_property name="ObjectShortName">bit_scram</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/data_scram_state" type="array">
+         <obj_property name="ElementShortName">data_scram_state[6:0]</obj_property>
+         <obj_property name="ObjectShortName">data_scram_state[6:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group237" type="group">
+      <obj_property name="label">4_Conv_encoder</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/enc_en" type="logic">
+         <obj_property name="ElementShortName">enc_en</obj_property>
+         <obj_property name="ObjectShortName">enc_en</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_enc" type="array">
+         <obj_property name="ElementShortName">bits_enc[1:0]</obj_property>
+         <obj_property name="ObjectShortName">bits_enc[1:0]</obj_property>
+         <obj_property name="Radix">BINARYRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group240" type="group">
+      <obj_property name="label">5_bits_enc_fifo</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_enc_fifo_ovalid" type="logic">
+         <obj_property name="ElementShortName">bits_enc_fifo_ovalid</obj_property>
+         <obj_property name="ObjectShortName">bits_enc_fifo_ovalid</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_enc_fifo_oready" type="logic">
+         <obj_property name="ElementShortName">bits_enc_fifo_oready</obj_property>
+         <obj_property name="ObjectShortName">bits_enc_fifo_oready</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_enc_fifo_odata" type="array">
+         <obj_property name="ElementShortName">bits_enc_fifo_odata[1:0]</obj_property>
+         <obj_property name="ObjectShortName">bits_enc_fifo_odata[1:0]</obj_property>
+         <obj_property name="Radix">BINARYRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group244" type="group">
+      <obj_property name="label">6_Puncture_Interleave</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/punc_info" type="array">
+         <obj_property name="ElementShortName">punc_info[1:0]</obj_property>
+         <obj_property name="ObjectShortName">punc_info[1:0]</obj_property>
+         <obj_property name="Radix">BINARYRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/punc_bit" type="logic">
+         <obj_property name="ElementShortName">punc_bit</obj_property>
+         <obj_property name="ObjectShortName">punc_bit</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_ram_en" type="logic">
+         <obj_property name="ElementShortName">bits_ram_en</obj_property>
+         <obj_property name="ObjectShortName">bits_ram_en</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_ram_waddr" type="array">
+         <obj_property name="ElementShortName">bits_ram_waddr[8:0]</obj_property>
+         <obj_property name="ObjectShortName">bits_ram_waddr[8:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group249" type="group">
+      <obj_property name="label">7_Modulation</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/bits_to_mod" type="array">
+         <obj_property name="ElementShortName">bits_to_mod[5:0]</obj_property>
+         <obj_property name="ObjectShortName">bits_to_mod[5:0]</obj_property>
+         <obj_property name="Radix">BINARYRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/mod_IQ" type="array">
+         <obj_property name="ElementShortName">mod_IQ[31:0]</obj_property>
+         <obj_property name="ObjectShortName">mod_IQ[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group252" type="group">
+      <obj_property name="label">8_IFFT</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/iq_cnt" type="array">
+         <obj_property name="ElementShortName">iq_cnt[7:0]</obj_property>
+         <obj_property name="ObjectShortName">iq_cnt[7:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/ifft_ce" type="logic">
+         <obj_property name="ElementShortName">ifft_ce</obj_property>
+         <obj_property name="ObjectShortName">ifft_ce</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/ifft_iq" type="array">
+         <obj_property name="ElementShortName">ifft_iq[31:0]</obj_property>
+         <obj_property name="ObjectShortName">ifft_iq[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/ifft_o_sync" type="logic">
+         <obj_property name="ElementShortName">ifft_o_sync</obj_property>
+         <obj_property name="ObjectShortName">ifft_o_sync</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/ifft_o_result" type="array">
+         <obj_property name="ElementShortName">ifft_o_result[31:0]</obj_property>
+         <obj_property name="ObjectShortName">ifft_o_result[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group258" type="group">
+      <obj_property name="label">9_CP_fifo</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/CP_fifo_ivalid" type="logic">
+         <obj_property name="ElementShortName">CP_fifo_ivalid</obj_property>
+         <obj_property name="ObjectShortName">CP_fifo_ivalid</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/CP_fifo_ovalid" type="logic">
+         <obj_property name="ElementShortName">CP_fifo_ovalid</obj_property>
+         <obj_property name="ObjectShortName">CP_fifo_ovalid</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/CP_fifo_odata" type="array">
+         <obj_property name="ElementShortName">CP_fifo_odata[31:0]</obj_property>
+         <obj_property name="ObjectShortName">CP_fifo_odata[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group262" type="group">
+      <obj_property name="label">10_Output_IQ</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/result_iq_valid" type="logic">
+         <obj_property name="ElementShortName">result_iq_valid</obj_property>
+         <obj_property name="ObjectShortName">result_iq_valid</obj_property>
+         <obj_property name="CellHeight">20</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/result_iq_ready" type="logic">
+         <obj_property name="ElementShortName">result_iq_ready</obj_property>
+         <obj_property name="ObjectShortName">result_iq_ready</obj_property>
+         <obj_property name="CellHeight">20</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/result_i" type="array">
+         <obj_property name="ElementShortName">result_i[15:0]</obj_property>
+         <obj_property name="ObjectShortName">result_i[15:0]</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         <obj_property name="CellHeight">100</obj_property>
+         <obj_property name="WaveformStyle">STYLE_ANALOG</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/result_q" type="array">
+         <obj_property name="ElementShortName">result_q[15:0]</obj_property>
+         <obj_property name="ObjectShortName">result_q[15:0]</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         <obj_property name="CellHeight">100</obj_property>
+         <obj_property name="WaveformStyle">STYLE_ANALOG</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group267" type="group">
+      <obj_property name="label">0b_Preamble_ROM</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/preamble_addr" type="array">
+         <obj_property name="ElementShortName">preamble_addr[7:0]</obj_property>
+         <obj_property name="ObjectShortName">preamble_addr[7:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/l_stf" type="array">
+         <obj_property name="ElementShortName">l_stf[31:0]</obj_property>
+         <obj_property name="ObjectShortName">l_stf[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/l_ltf" type="array">
+         <obj_property name="ElementShortName">l_ltf[31:0]</obj_property>
+         <obj_property name="ObjectShortName">l_ltf[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group271" type="group">
+      <obj_property name="label">9b_pkt_fifo</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/pkt_fifo_ivalid" type="logic">
+         <obj_property name="ElementShortName">pkt_fifo_ivalid</obj_property>
+         <obj_property name="ObjectShortName">pkt_fifo_ivalid</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/pkt_fifo_ovalid" type="logic">
+         <obj_property name="ElementShortName">pkt_fifo_ovalid</obj_property>
+         <obj_property name="ObjectShortName">pkt_fifo_ovalid</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/fifo_turn" type="logic">
+         <obj_property name="ElementShortName">fifo_turn</obj_property>
+         <obj_property name="ObjectShortName">fifo_turn</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/pkt_fifo_odata" type="array">
+         <obj_property name="ElementShortName">pkt_fifo_odata[31:0]</obj_property>
+         <obj_property name="ObjectShortName">pkt_fifo_odata[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/pkt_iq_sent" type="array">
+         <obj_property name="ElementShortName">pkt_iq_sent[20:0]</obj_property>
+         <obj_property name="ObjectShortName">pkt_iq_sent[20:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/dot11_tx_tb/dot11_tx_inst/CP_iq_sent" type="array">
+         <obj_property name="ElementShortName">CP_iq_sent[18:0]</obj_property>
+         <obj_property name="ObjectShortName">CP_iq_sent[18:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+</wave_config>

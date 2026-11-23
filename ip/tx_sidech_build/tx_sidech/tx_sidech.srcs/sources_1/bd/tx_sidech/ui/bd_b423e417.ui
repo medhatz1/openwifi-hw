@@ -1,0 +1,41 @@
+{
+   "ActiveEmotionalView":"Default View",
+   "Default View_ScaleFactor":"0.271373",
+   "Default View_TopLeft":"-1489,4",
+   "ExpandedHierarchyInLayout":"",
+   "guistr":"# # String gsaved with Nlview 7.8.0 2024-04-26 e1825d835c VDI=44 GEI=38 GUI=JA:21.0
+#  -string -flagsOSRD
+preplace port s00_axi_0 -pg 1 -lvl 0 -x 0 -y 800 -defaultsOSRD
+preplace port s00_axi_1 -pg 1 -lvl 0 -x 0 -y 110 -defaultsOSRD
+preplace port m00_axis_0 -pg 1 -lvl 4 -x 940 -y 650 -defaultsOSRD
+preplace port s00_axis_0 -pg 1 -lvl 0 -x 0 -y 80 -defaultsOSRD
+preplace port port-id_clk -pg 1 -lvl 0 -x 0 -y 830 -defaultsOSRD
+preplace port port-id_resetn -pg 1 -lvl 0 -x 0 -y 860 -defaultsOSRD
+preplace port port-id_phy_tx_start_0 -pg 1 -lvl 0 -x 0 -y 890 -defaultsOSRD
+preplace port port-id_result_iq_hold_0 -pg 1 -lvl 0 -x 0 -y 950 -defaultsOSRD
+preplace portBus bram_din_0 -pg 1 -lvl 0 -x 0 -y 920 -defaultsOSRD
+preplace portBus bram_addr_0 -pg 1 -lvl 4 -x 940 -y 20 -defaultsOSRD
+preplace inst openofdm_tx_0 -pg 1 -lvl 1 -x 190 -y 870 -defaultsOSRD
+preplace inst side_ch_0 -pg 1 -lvl 3 -x 760 -y 650 -defaultsOSRD
+preplace inst xlconcat_0 -pg 1 -lvl 2 -x 460 -y 1080 -defaultsOSRD
+preplace netloc clk_1 1 0 3 50 730 NJ 730 600
+preplace netloc resetn_1 1 0 3 20 740 NJ 740 570
+preplace netloc openofdm_tx_0_result_i 1 1 1 330 900n
+preplace netloc openofdm_tx_0_result_q 1 1 1 320 920n
+preplace netloc xlconcat_0_dout 1 2 1 590 180n
+preplace netloc openofdm_tx_0_result_iq_valid 1 1 2 330 220 NJ
+preplace netloc openofdm_tx_0_phy_tx_started 1 1 2 340 1000 NJ
+preplace netloc openofdm_tx_0_phy_tx_done 1 1 2 N 820 580J
+preplace netloc phy_tx_start_0_1 1 0 1 40J 860n
+preplace netloc bram_din_0_1 1 0 1 30J 880n
+preplace netloc openofdm_tx_0_bram_addr 1 1 3 320J 20 NJ 20 NJ
+preplace netloc result_iq_hold_0_1 1 0 1 60J 900n
+preplace netloc s00_axi_0_1 1 0 1 NJ 800
+preplace netloc s00_axi_1_1 1 0 3 20J 100 NJ 100 NJ
+preplace netloc side_ch_0_m00_axis 1 3 1 NJ 650
+preplace netloc s00_axis_0_1 1 0 3 NJ 80 NJ 80 NJ
+levelinfo -pg 1 0 190 460 760 940
+pagesize -pg 1 -db -bbox -sgen -160 0 1100 1280
+"
+}
+
