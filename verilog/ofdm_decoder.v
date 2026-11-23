@@ -199,6 +199,23 @@ viterbi_v7_0 viterbi_inst (
 */
 //reg [4:0] idle_wire_5bit ;
 wire [6:0] idle_wire_7bit; 
+`ifdef OPEN_VITERBI
+// Open-source Viterbi decoder (Creonic GmbH, GPL-2.0, adapted for openwifi by Baiming Zhang)
+// source: https://github.com/BaimingZhang26213/viterbi_decoder  (files in verilog/open_viterbi)
+// inputs in the same order as the AMD core: byte1 = conv_in1, byte0 = conv_in0, erase bits not swapped
+// (previous swapped version kept in ip/openofdm_rx/ofdm_decoder.v.before_youssef_swap)
+dec_viterbi viterbi_inst (
+  .aclk(clock),
+  .aresetn(~vit_clr),
+  .s_axis_input_tvalid(conv_in_stb_dly),
+  .s_axis_input_tdata({5'b0,conv_in1_dly,5'b0,conv_in0_dly}),  // un-swapped, same as AMD (suggested by Youssef)
+  .s_axis_input_tuser({6'b0,conv_erase_dly}),
+  .s_axis_input_tready(vit_rdy),
+  .m_axis_output_tvalid(m_axis_data_tvalid),
+  .m_axis_output_tdata({idle_wire_7bit, conv_decoder_out})
+);
+`else
+// AMD/Xilinx Viterbi Decoder IP (needs an AMD license)
 viterbi_v7_0 viterbi_inst (
   .aclk(clock),                              // input wire aclk
   .aresetn(~vit_clr),                        // input wire aresetn
@@ -210,6 +227,7 @@ viterbi_v7_0 viterbi_inst (
   .m_axis_data_tdata({idle_wire_7bit, conv_decoder_out}),    // output wire [7 : 0] m_axis_data_tdata
   .m_axis_data_tvalid(m_axis_data_tvalid)  // output wire m_axis_data_tvalid
 );
+`endif
 
 descramble decramble_inst (
   .clock(clock),
