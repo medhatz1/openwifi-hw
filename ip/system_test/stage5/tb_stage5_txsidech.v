@@ -90,6 +90,19 @@ wire [31:0] ti_iq = `BD.tx_intf_0.iq0_for_check; wire ti_v = `BD.tx_intf_0.iq_va
 integer fd_b, fd_d, fd_c, n_bytes = 0, n_dma = 0, n_sc = 0, fcs_seen = 0, k, t_dma_done = 0;
 reg [31:0] rd; reg bo_d = 0, slice_said = 0;
 
+// +BADFCS: change one data nibble going into the transmitter's CRC32 only, so the packet goes out with a wrong FCS
+// (same trick as tb_stage1). Used to see what rx_intf / xpu / the RX DMA do with an fcs_ok=0 packet.
+integer BAD = 0; reg [3:0] crc_v;
+`define TXC `BD.openofdm_tx_0.inst.dot11_tx
+initial begin
+  #1; BAD = $test$plusargs("BADFCS");
+  if (BAD) begin
+    @(negedge clk); while (!`TXC.crc_en) @(negedge clk);
+    crc_v = `TXC.crc_data; force `TXC.crc_data = ~crc_v; @(negedge clk); release `TXC.crc_data;
+    $display("### %t BADFCS: CRC32 input nibble %h replaced by %h (air data unchanged)", $time, crc_v, ~crc_v);
+  end
+end
+
 always @(posedge clk) begin
   bo_d <= xpu_backoff;
   if (!slice_said && xpu_slice != 0 && resetn) begin $display("### %t xpu slice_en = %b", $time, xpu_slice); slice_said <= 1; end
@@ -180,7 +193,7 @@ initial begin
   if (rd != 0) begin m_sc.wr(2, rd); #(rd*10 + 2000); end
   $display("### side_ch words read: %0d", n_sc);
   $display("### RX DMA words to PS: %0d", n_dma);
-  $display("### RESULT: %s (bytes %0d)", (fcs_seen==2) ? "PASS fcs_ok=1" : "FAIL fcs_ok=0", n_bytes);
+  $display("### RESULT: %s fcs_ok=%0d (expected %0d, bytes %0d)", ((fcs_seen==2) != BAD) ? "PASS" : "FAIL", fcs_seen==2, !BAD, n_bytes);
   $fclose(fd_b); $fclose(fd_d); $fclose(fd_c); $fclose(fd_r1); $fclose(fd_r2); $fclose(fd_r3); $finish;
 end
 initial begin #2000000; $display("### RESULT: FAIL (timeout, bytes %0d)", n_bytes); $finish; end

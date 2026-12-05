@@ -54,8 +54,23 @@ wire        tx_v     = dut.sys_stage1_i.openofdm_tx_0.result_iq_valid;
 wire        tx_hold  = dut.sys_stage1_i.openofdm_tx_0.result_iq_hold;
 wire        tx_st    = dut.sys_stage1_i.openofdm_tx_0.phy_tx_started;
 wire        tx_dn    = dut.sys_stage1_i.openofdm_tx_0.phy_tx_done;
-integer fd_s, in_pkt = 0, holes = 0, n_samp = 0;
-initial fd_s = $fopen({OUT, "rx_samples.txt"}, "w");
+integer fd_s, in_pkt = 0, holes = 0, n_samp = 0, BAD = 0;
+initial begin
+  BAD = $test$plusargs("BADFCS");
+  if (BAD) fd_s = $fopen({OUT, "rx_samples_badfcs.txt"}, "w"); else fd_s = $fopen({OUT, "rx_samples.txt"}, "w");
+end
+
+// +BADFCS: change one data nibble going into the transmitter's CRC32 only. The data on air is unchanged,
+// so the packet goes out with a wrong FCS (its samples are saved for tb_rx_only).
+`define TXC dut.sys_stage1_i.openofdm_tx_0.inst.dot11_tx
+reg [3:0] crc_v;
+initial begin
+  #1; if (BAD) begin
+    @(negedge clk); while (!`TXC.crc_en) @(negedge clk);
+    crc_v = `TXC.crc_data; force `TXC.crc_data = ~crc_v; @(negedge clk); release `TXC.crc_data;
+    $display("### %t BADFCS: CRC32 input nibble %h replaced by %h (air data unchanged)", $time, crc_v, ~crc_v);
+  end
+end
 always @(posedge clk) begin
   if (tx_st) in_pkt = 1;
   if (tx_dn) begin if (in_pkt) $display("### TX done: %0d samples sent, %0d holes", n_samp, holes); in_pkt = 0; end
@@ -102,7 +117,7 @@ initial begin
   // hold phy_tx_start until the transmitter confirms (its output FSM only moves when result_iq_hold is low)
   phy_tx_start <= 1; wait (tx_st); @(posedge clk); phy_tx_start <= 0;
   wait (fcs_seen != 0); #2000;
-  $display("### RESULT: %s  (bytes received %0d)", (fcs_seen==2) ? "PASS fcs_ok=1" : "FAIL fcs_ok=0", n_bytes);
+  $display("### RESULT: %s  fcs_ok=%0d (expected %0d, bytes received %0d)", ((fcs_seen==2) != BAD) ? "PASS" : "FAIL", fcs_seen==2, !BAD, n_bytes);
   $fclose(fd); $finish;
 end
 initial begin #400000; $display("### RESULT: FAIL (timeout, bytes %0d)", n_bytes); $fclose(fd); $finish; end
