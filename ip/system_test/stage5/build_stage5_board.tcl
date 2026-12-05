@@ -9,6 +9,13 @@ set OUT $IP/system_test/stage5
 catch {close_sim -force}
 catch {close_project}
 
+if {"reuse" in $argv} {
+    # -tclargs reuse: fix and rebuild the existing stage5 project (stage 4 not needed)
+    open_project $BUILD/stage5/stage5.xpr
+    set old [get_ips -quiet -filter {IS_LOCKED}]   ;# IPs repackaged by an earlier stage are locked until upgraded
+    if {[llength $old]} { upgrade_ip $old }
+    open_bd_design [get_files sys_stage4.bd]
+} else {
 open_project $BUILD/stage4/stage4.xpr
 save_project_as -force stage5 $BUILD/stage5
 open_bd_design [get_files sys_stage4.bd]
@@ -39,12 +46,36 @@ foreach port {dac_data_0 dac_valid_0} {
     delete_bd_objs [get_bd_nets -of [get_bd_ports $port]] [get_bd_ports $port]
 }
 puts "### STEP 3: radio ports tied off. Ports left: [get_bd_ports]"
+add_files -fileset constrs_1 -norecurse $OUT/stage5_board.xdc
+}
+
+# ---- DMA memory masters -> DDR ----
+# Stage 4's automation gave each DMA master its own interconnect and only axi_mem_intercon reaches S_AXI_HP0,
+# so 5 of the 6 masters (TX MM2S, side_ch S2MM, ...) had no path and no address. Put all 6 on axi_mem_intercon.
+set stray [get_bd_cells -quiet {axi_mem_intercon_1 axi_mem_intercon_2 axi_mem_intercon_3 axi_mem_intercon_4 axi_mem_intercon_5}]
+if {[llength $stray]} {
+    delete_bd_objs $stray
+    set_property CONFIG.NUM_SI 6 [get_bd_cells axi_mem_intercon]
+    set i 1
+    foreach m {axi_dma_0/M_AXI_MM2S axi_dma_0/M_AXI_S2MM axi_dma_1/M_AXI_SG axi_dma_1/M_AXI_MM2S axi_dma_1/M_AXI_S2MM} {
+        connect_bd_intf_net [get_bd_intf_pins $m] [get_bd_intf_pins axi_mem_intercon/S0${i}_AXI]
+        connect_bd_net [get_bd_pins ps7/FCLK_CLK0] [get_bd_pins axi_mem_intercon/S0${i}_ACLK]
+        connect_bd_net [get_bd_pins rst_ps7_100M/peripheral_aresetn] [get_bd_pins axi_mem_intercon/S0${i}_ARESETN]
+        incr i
+    }
+    assign_bd_address
+}
+foreach sp [get_bd_addr_spaces -filter {NAME =~ Data_*}] {
+    set segs [get_bd_addr_segs -quiet -of $sp]
+    puts "### ADDR $sp -> $segs"
+    if {$segs eq ""} { error "address space $sp has no segment" }
+}
+puts "### IRQ_F2P: [get_bd_pins -quiet -of [get_bd_nets -quiet -of [get_bd_pins -quiet ps7/IRQ_F2P]]]"
 
 validate_bd_design
 save_bd_design
 make_wrapper -files [get_files sys_stage4.bd] -top -force
 update_compile_order -fileset sources_1
-add_files -fileset constrs_1 -norecurse $OUT/stage5_board.xdc
 puts "### STEP 4: block design valid, constraints added"
 
 # ---- synthesis, implementation, bitstream ----
@@ -62,6 +93,8 @@ set bit [glob -nocomplain $BUILD/stage5/stage5.runs/impl_1/*.bit]
 if {$bit ne ""} {
     file copy -force [lindex $bit 0] $OUT/sys_stage5.bit
     write_hw_platform -fixed -include_bit -force $OUT/sys_stage5.xsa
+    # PYNQ Overlay needs the .hwh next to the .bit with the same name
+    file copy -force [lindex [glob $BUILD/stage5/stage5.gen/sources_1/bd/sys_stage4/hw_handoff/*.hwh] 0] $OUT/sys_stage5.hwh
     puts "### STEP 6: bitstream and xsa in $OUT"
 } else {
     puts "### STEP 6: NO BITSTREAM, see the impl_1 log"
