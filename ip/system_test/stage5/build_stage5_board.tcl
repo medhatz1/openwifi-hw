@@ -1,0 +1,69 @@
+# STAGE 5: stage 4 made ready for a ZC702 with no AD9361 card -> bitstream + .xsa
+#  - radio clock (adc_clk / dac_clk, 40 MHz) comes from PS FCLK_CLK1 instead of an external port
+#  - radio ports are tied off inside the design, so the PL uses no package pins (no pin XDC needed)
+#  - bus crossings between 100 MHz and 40 MHz constrained like upstream (stage5_board.xdc)
+# Usage: vivado -mode batch -source build_stage5_board.tcl
+# The stage 4 project is copied, not changed.
+source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+set OUT $IP/system_test/stage5
+catch {close_sim -force}
+catch {close_project}
+
+open_project $BUILD/stage4/stage4.xpr
+save_project_as -force stage5 $BUILD/stage5
+open_bd_design [get_files sys_stage4.bd]
+puts "### STEP 1: project copied to $BUILD/stage5"
+
+# ---- 40 MHz radio clock from the PS ----
+set_property -dict [list CONFIG.PCW_EN_CLK1_PORT {1} CONFIG.PCW_FPGA1_PERIPHERAL_FREQMHZ {40}] [get_bd_cells ps7]
+set clk_net [get_bd_nets -of [get_bd_ports adc_clk]]
+set clk_pins [get_bd_pins -of $clk_net]
+delete_bd_objs $clk_net [get_bd_ports adc_clk]
+connect_bd_net [get_bd_pins ps7/FCLK_CLK1] [get_bd_pins $clk_pins]  ;# re-get: objects go stale once the net is deleted
+puts "### STEP 2: FCLK_CLK1 40 MHz drives: $clk_pins"
+
+# ---- radio ports -> constants inside the design ----
+proc tie_input {port width val} {
+    set net [get_bd_nets -of [get_bd_ports $port]]
+    set pins [get_bd_pins -of $net]
+    delete_bd_objs $net [get_bd_ports $port]
+    set c [create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant:1.1 const_$port]
+    set_property -dict [list CONFIG.CONST_WIDTH $width CONFIG.CONST_VAL $val] $c
+    connect_bd_net [get_bd_pins $c/dout] [get_bd_pins $pins]
+}
+tie_input adc_data_0       64 0   ;# no ADC samples (RX can use the tx_intf loopback, rx_intf slv_reg3[8])
+tie_input adc_valid_0       1 0
+tie_input gpio_status_rf_0  8 0
+tie_input dac_ready_0       1 1   ;# no DAC to wait for
+foreach port {dac_data_0 dac_valid_0} {
+    delete_bd_objs [get_bd_nets -of [get_bd_ports $port]] [get_bd_ports $port]
+}
+puts "### STEP 3: radio ports tied off. Ports left: [get_bd_ports]"
+
+validate_bd_design
+save_bd_design
+make_wrapper -files [get_files sys_stage4.bd] -top -force
+update_compile_order -fileset sources_1
+add_files -fileset constrs_1 -norecurse $OUT/stage5_board.xdc
+puts "### STEP 4: block design valid, constraints added"
+
+# ---- synthesis, implementation, bitstream ----
+reset_run synth_1
+launch_runs impl_1 -to_step write_bitstream -jobs 4
+wait_on_run impl_1
+puts "### STEP 5: synth [get_property STATUS [get_runs synth_1]] / impl [get_property STATUS [get_runs impl_1]]"
+
+open_run impl_1
+report_timing_summary -max_paths 20 -file $OUT/timing_summary.txt
+report_clock_interaction -file $OUT/clock_interaction.txt
+report_utilization -file $OUT/utilization.txt
+report_drc -file $OUT/drc.txt
+set bit [glob -nocomplain $BUILD/stage5/stage5.runs/impl_1/*.bit]
+if {$bit ne ""} {
+    file copy -force [lindex $bit 0] $OUT/sys_stage5.bit
+    write_hw_platform -fixed -include_bit -force $OUT/sys_stage5.xsa
+    puts "### STEP 6: bitstream and xsa in $OUT"
+} else {
+    puts "### STEP 6: NO BITSTREAM, see the impl_1 log"
+}
+puts "### WNS: [get_property SLACK [get_timing_paths -max_paths 1 -setup]]  WHS: [get_property SLACK [get_timing_paths -max_paths 1 -hold]]"

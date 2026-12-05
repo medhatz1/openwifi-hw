@@ -1,0 +1,26 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
+| Date         : Sat Dec  5 02:12:27 2026
+| Host         : ZEDAN running 64-bit major release  (build 9200)
+| Command      : report_clock_interaction -file C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage5/clock_interaction.txt
+| Design       : sys_stage4_wrapper
+| Device       : 7z020-clg484
+| Speed File   : -1  PRODUCTION 1.12 2019-11-22
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Clock Interaction Report
+
+Clock Interaction Table
+-----------------------
+
+                            WNS                            TNS Failing  TNS Total    WNS Path         Clock-Pair           Inter-Clock              
+From Clock    To Clock      Clock Edges  WNS(ns)  TNS(ns)    Endpoints    Endpoints  Requirement(ns)  Classification       Constraints              
+------------  ------------  -----------  -------  -------  -----------  -----------  ---------------  -------------------  -----------------------  
+clk_fpga_0    clk_fpga_0    rise - rise     0.13     0.00            0       102340            10.00  Clean                Partial False Path       
+clk_fpga_0    clk_fpga_1    rise - rise     8.46     0.00            0            5            10.00  Ignored              Max Delay Datapath Only  
+clk_fpga_1    clk_fpga_0    rise - rise     2.59     0.00            0           79             5.00  Ignored              Max Delay Datapath Only  
+clk_fpga_1    clk_fpga_1    rise - rise    17.96     0.00            0          307            25.00  Clean                Timed                    
+
+
