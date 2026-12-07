@@ -4,7 +4,10 @@
 // It also records what side_ch is tapping, so compare_txsidech.py can check side_ch delivered every sample, in order, once.
 // The testbench plays the Linux driver: register init (driver hw_init) + one TX DMA, then reads the RX DMA and the side channel.
 module tb_stage5_txsidech;
-localparam VEC = "C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_tx/unit_test/test_vec/ht_tx_intf_mem_mcs7_gi1_aggr0_byte100.mem";
+// +VEC=<file> +NW=<64-bit words> +PLEN=<PSDU bytes without FCS>: another packet (words 0,1 of the file are skipped, as in
+// the upstream vector). Default: the upstream 100-byte MCS7 vector (96 + 4 FCS).
+reg [8*300:1] VEC = "C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_tx/unit_test/test_vec/ht_tx_intf_mem_mcs7_gi1_aggr0_byte100.mem";
+integer NW = 12, PLEN = 96;
 localparam OUT = "C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage5/sim/";
 integer SRC = 2;
 
@@ -125,6 +128,8 @@ always @(posedge clk) begin
 end
 
 initial begin
+  if ($value$plusargs("VEC=%s", VEC)) ; if ($value$plusargs("NW=%d", NW)) ; if ($value$plusargs("PLEN=%d", PLEN)) ;
+  $display("### packet: %0d DMA words, PSDU %0d bytes + 4 FCS, from %0s", NW, PLEN, VEC);
   $readmemh(VEC, Memory);
   fd_b = $fopen({OUT, "rx_bytes.txt"}, "w"); fd_d = $fopen({OUT, "rx_dma.txt"}, "w"); if ($value$plusargs("SRC=%d", SRC)) ; $display("### side_ch source select = %0d", SRC);
   fd_c = $fopen({OUT, "sidech.txt"}, "w");   // run_txsidech_sim.ps1 copies it to sidech_src<N>.txt
@@ -179,14 +184,14 @@ initial begin
   #20000;
 
   // ---- send one packet like sdr.c openwifi_tx() ----
-  m_txi.wr(4, 0); m_txi.wr(8, 12); m_txi.wr(17, (7<<16)|(1<<15)|(1<<14)|96);
-  for (k = 0; k < 12; k = k + 1) begin
-    @(negedge clk); s_tdata = Memory[k+2]; s_tvalid = 1; s_tlast = (k == 11);
+  m_txi.wr(4, 0); m_txi.wr(8, NW); m_txi.wr(17, (7<<16)|(1<<15)|(1<<14)|PLEN);
+  for (k = 0; k < NW; k = k + 1) begin
+    @(negedge clk); s_tdata = Memory[k+2]; s_tvalid = 1; s_tlast = (k == NW-1);
     while (!s_tready) @(negedge clk);
     @(posedge clk);
   end
   @(negedge clk); s_tvalid = 0; s_tlast = 0; t_dma_done = 1;
-  $display("### %t TX DMA done (12 words); waiting for xpu to allow the transmission", $time);
+  $display("### %t TX DMA done (%0d words); waiting for xpu to allow the transmission", $time, NW);
 
   wait (fcs_seen != 0); #250000;                            // let source 2 (20 Msps) fill its 4000 samples
   m_sc.rd(20, rd); $display("### side_ch FIFO words after the packet: %0d", rd);
