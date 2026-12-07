@@ -10,11 +10,18 @@ reg [8*300:1] VEC = "C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_tx/unit_test
 integer NW = 12, PLEN = 96;
 localparam OUT = "C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage5/sim/";
 integer SRC = 2;
+// +RXIN=<file> +RXN=<lines>: RX input test instead of TX. Each line of <file> is one 20 Msps sample {Q16,I16} in hex
+// (e.g. ref_txintf_1052.txt). The samples go through rx_iq_dma_in (the DMA -> adc_data block) into rx_intf's AD9361
+// port, loopback off, nothing transmitted. Checks the receiver decodes them like it did over the loopback.
+reg [8*300:1] RXIN = ""; integer RXON = 0, RXN = 4000;
+reg [31:0] RXV [0:8191]; reg [63:0] i_tdata = 0; reg i_tvalid = 0; wire i_tready; wire [63:0] blk_adc; wire blk_v;
 
 reg clk = 0, adc_clk = 0, resetn = 0, adc_rst = 1;
 always #5    clk = ~clk;         // 100 MHz baseband
 always #12.5 adc_clk = ~adc_clk; // 40 MHz radio clock
 
+rx_iq_dma_in rxin (.s00_axis_aclk(clk), .s00_axis_aresetn(resetn), .s00_axis_tdata(i_tdata), .s00_axis_tvalid(i_tvalid),
+  .s00_axis_tlast(1'b0), .s00_axis_tready(i_tready), .adc_clk(adc_clk), .adc_rst(adc_rst), .adc_data(blk_adc), .adc_valid(blk_v));
 wire m_tx_awready, m_tx_wready, m_tx_bvalid, m_tx_arready, m_tx_rvalid; wire [31:0] m_tx_rdata;
 axil_master #(.AW(7)) m_tx (.clk(clk), .awaddr(), .awvalid(), .awready(m_tx_awready), .wdata(), .wvalid(), .wready(m_tx_wready),
   .bvalid(m_tx_bvalid), .bready(), .araddr(), .arvalid(), .arready(m_tx_arready), .rdata(m_tx_rdata), .rvalid(m_tx_rvalid), .rready());
@@ -131,6 +138,11 @@ initial begin
   if ($value$plusargs("VEC=%s", VEC)) ; if ($value$plusargs("NW=%d", NW)) ; if ($value$plusargs("PLEN=%d", PLEN)) ;
   $display("### packet: %0d DMA words, PSDU %0d bytes + 4 FCS, from %0s", NW, PLEN, VEC);
   $readmemh(VEC, Memory);
+  RXON = $value$plusargs("RXIN=%s", RXIN); if ($value$plusargs("RXN=%d", RXN)) ;
+  if (RXON) begin
+    $readmemh(RXIN, RXV); $display("### RX input mode: %0d samples from %0s via rx_iq_dma_in -> rx_intf adc_data", RXN, RXIN);
+    force `BD.rx_intf_0.adc_data = blk_adc; force `BD.rx_intf_0.adc_valid = blk_v;
+  end
   fd_b = $fopen({OUT, "rx_bytes.txt"}, "w"); fd_d = $fopen({OUT, "rx_dma.txt"}, "w"); if ($value$plusargs("SRC=%d", SRC)) ; $display("### side_ch source select = %0d", SRC);
   fd_c = $fopen({OUT, "sidech.txt"}, "w");   // run_txsidech_sim.ps1 copies it to sidech_src<N>.txt
   fd_r1 = $fopen({OUT, "ref_tx_valid.txt"}, "w"); fd_r2 = $fopen({OUT, "ref_tx_xfer.txt"}, "w"); fd_r3 = $fopen({OUT, "ref_txintf.txt"}, "w");
@@ -139,8 +151,8 @@ initial begin
   // ---- rx_intf / tx_intf / openofdm_tx / openofdm_rx / xpu : same order as sdr.c openwifi_start() ----
   m_rxi.wr(12, 7000); m_rxi.wr(0, 0); m_rxi.wr(0, 32'hffffffff); m_rxi.wr(0, 0); m_rxi.wr(0, 32'h10);  // hold M AXIS
   m_rxi.wr(2, 32'h100); m_rxi.wr(13, 300); m_rxi.wr(4, 0); m_rxi.wr(5, 32'h10025); m_rxi.wr(6, 1700<<16);
-  m_rxi.wr(7, 0); m_rxi.wr(8, 8); m_rxi.wr(9, 8); m_rxi.wr(10, 1<<8); m_rxi.wr(11, 4); m_rxi.wr(16, 0);
-  m_rxi.wr(3, 32'h100);                                     // FPGA internal loopback tx_intf -> rx_intf
+  m_rxi.wr(7, 0); m_rxi.wr(8, 8); m_rxi.wr(9, 8); m_rxi.wr(10, 1<<8); m_rxi.wr(11, RXON ? 0 : 4); m_rxi.wr(16, 0);  // reg11 bb_gain: no shift, samples are already 16 bit
+  m_rxi.wr(3, RXON ? 0 : 32'h100);                            // FPGA internal loopback tx_intf -> rx_intf (off in RX input mode)
 
   m_txi.wr(0, 0); m_txi.wr(0, 32'hffffffff); m_txi.wr(0, 0);
   m_txi.wr(11, 4096-420); m_txi.wr(5, 0); m_txi.wr(6, (160<<16)|160); m_txi.wr(9, 8); m_txi.wr(10, 0);
@@ -183,6 +195,16 @@ initial begin
   m_rxi.wr(2, 0); m_txi.wr(14, 32'h4); m_rxi.wr(0, 0);
   #20000;
 
+  if (RXON) begin  // ---- RX input: play the samples like axi_dma_1 MM2S would, with random gaps and FIFO back-pressure ----
+    for (k = 0; k < RXN; k = k + 1) begin
+      @(negedge clk); i_tvalid = 0; while (($random & 7) == 0) @(negedge clk);
+      i_tdata = {32'd0, RXV[k]}; i_tvalid = 1;
+      while (!i_tready) @(negedge clk);
+      @(posedge clk);
+    end
+    @(negedge clk); i_tvalid = 0; t_dma_done = 1;
+    $display("### %t RX input DMA done (%0d samples)", $time, RXN);
+  end else begin
   // ---- send one packet like sdr.c openwifi_tx() ----
   m_txi.wr(4, 0); m_txi.wr(8, NW); m_txi.wr(17, (7<<16)|(1<<15)|(1<<14)|PLEN);
   for (k = 0; k < NW; k = k + 1) begin
@@ -192,6 +214,7 @@ initial begin
   end
   @(negedge clk); s_tvalid = 0; s_tlast = 0; t_dma_done = 1;
   $display("### %t TX DMA done (%0d words); waiting for xpu to allow the transmission", $time, NW);
+  end
 
   wait (fcs_seen != 0); #250000;                            // let source 2 (20 Msps) fill its 4000 samples
   m_sc.rd(20, rd); $display("### side_ch FIFO words after the packet: %0d", rd);

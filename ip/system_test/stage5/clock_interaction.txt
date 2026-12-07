@@ -1,13 +1,13 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
-| Date         : Sat Dec  5 04:05:54 2026
+| Date         : Mon Dec  7 15:40:34 2026
 | Host         : ZEDAN running 64-bit major release  (build 9200)
 | Command      : report_clock_interaction -file C:/Users/20103/Desktop/openwifi-hw/ip/system_test/stage5/clock_interaction.txt
 | Design       : sys_stage4_wrapper
 | Device       : 7z020-clg484
 | Speed File   : -1  PRODUCTION 1.12 2019-11-22
-| Design State : Routed
+| Design State : Physopt postRoute
 ---------------------------------------------------------------------------------------------------------------------------------------------
 
 Clock Interaction Report
@@ -18,9 +18,9 @@ Clock Interaction Table
                             WNS                            TNS Failing  TNS Total    WNS Path         Clock-Pair           Inter-Clock              
 From Clock    To Clock      Clock Edges  WNS(ns)  TNS(ns)    Endpoints    Endpoints  Requirement(ns)  Classification       Constraints              
 ------------  ------------  -----------  -------  -------  -----------  -----------  ---------------  -------------------  -----------------------  
-clk_fpga_0    clk_fpga_0    rise - rise     0.13     0.00            0       118096            10.00  Clean                Partial False Path       
-clk_fpga_0    clk_fpga_1    rise - rise     8.59     0.00            0            5            10.00  Ignored              Max Delay Datapath Only  
-clk_fpga_1    clk_fpga_0    rise - rise     2.54     0.00            0           79             5.00  Ignored              Max Delay Datapath Only  
-clk_fpga_1    clk_fpga_1    rise - rise    15.43     0.00            0          307            25.00  Clean                Timed                    
+clk_fpga_0    clk_fpga_0    rise - rise     0.03     0.00            0       119399            10.00  Clean                Partial False Path       
+clk_fpga_0    clk_fpga_1    rise - rise     8.30     0.00            0           21            10.00  Ignored              Max Delay Datapath Only  
+clk_fpga_1    clk_fpga_0    rise - rise     3.20     0.00            0           90             5.00  Ignored              Max Delay Datapath Only  
+clk_fpga_1    clk_fpga_1    rise - rise    17.80     0.00            0          720            25.00  Clean                Timed                    
 
 

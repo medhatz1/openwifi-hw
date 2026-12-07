@@ -51,4 +51,30 @@ assert d.wait() == 32008
 m = t.SgDma(Regs(), False, 8192, alloc)
 m.start(1056)
 assert m.d[6] == 1056 | (1 << 27) | (1 << 26)
+
+# ---- pynq_rx_iq.py ----
+import struct
+import pynq_rx_iq as r
+
+# sample word layout = rx_intf adc_data: [15:0] I, [31:16] Q, [63:32] 0
+w = r.iq_to_words(np.array([[0x0B7F, -2]], np.int16)).view(np.uint64)
+assert w[0] == 0xFFFE0B7F
+
+# segments: cut after the last zero sample, nothing lost
+iq = np.ones((14, 2), np.int16); iq[3] = 0; iq[7] = 0
+segs = list(r.segments(iq, 6))
+assert [len(s) for s in segs] == [4, 4, 6] and np.array_equal(np.concatenate(segs), iq)
+
+# S2MM slots -> frames: a frame spanning 2 descriptors is joined at RXEOF, stops at the first incomplete descriptor
+s = r.Slots(Regs(), True, 4 * r.Slots.MAXLEN, alloc)
+s.start(4 * r.Slots.MAXLEN)
+s.buf[:3] = [1, 2, 3]; s.buf[4096:4098] = [4, 5]; s.buf[8192] = 6
+s.d[7], s.d[16 + 7], s.d[32 + 7] = (1 << 31) | 3, (1 << 31) | (1 << 26) | 2, (1 << 31) | (1 << 26) | 1
+assert r.frames(s) == [bytes([1, 2, 3, 4, 5]), bytes([6])]
+
+# a TX packet comes back as its chunk: MPDU = PSDU + FCS (last byte replaced by rx_intf's flag)
+p = t.make_packets(bytes(range(200)))[0]
+mpdu = p + b"\x11\x22\x33\x81"
+assert r.chunk_of(mpdu, len(mpdu)) == (0, 1, bytes(range(200)))
+assert r.chunk_of(b"\x00" * 40, 40) is None
 print("all checks passed")

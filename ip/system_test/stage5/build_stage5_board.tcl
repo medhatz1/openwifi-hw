@@ -72,6 +72,29 @@ foreach sp [get_bd_addr_spaces -filter {NAME =~ Data_*}] {
 }
 puts "### IRQ_F2P: [get_bd_pins -quiet -of [get_bd_nets -quiet -of [get_bd_pins -quiet ps7/IRQ_F2P]]]"
 
+# ---- RX sample input (no AD9361): axi_dma_1 MM2S -> rx_iq_dma_in -> rx_intf adc_data / adc_valid ----
+# Replaces the zero constants on the ADC port. axi_dma_1 MM2S went to side_ch s00_axis, whose input logic is
+# commented out upstream (side_ch.v), so nothing used it. The tx_intf loopback (rx_intf reg3 bit 8) still works.
+if {[llength [get_files -quiet -of [get_filesets sources_1] */rx_iq_dma_in.v]] == 0} {
+    add_files -norecurse $IP/rx_iq_dma_in/src/rx_iq_dma_in.v   ;# the module reference needs its source in the project
+    update_compile_order -fileset sources_1
+}
+if {[llength [get_bd_cells -quiet rx_iq_dma_in_0]] == 0} {
+    create_bd_cell -type module -reference rx_iq_dma_in rx_iq_dma_in_0
+    foreach c {const_adc_data_0 const_adc_valid_0} {
+        delete_bd_objs [get_bd_nets -of [get_bd_pins $c/dout]] [get_bd_cells $c]
+    }
+    delete_bd_objs [get_bd_intf_nets -of [get_bd_intf_pins axi_dma_1/M_AXIS_MM2S]]
+    connect_bd_intf_net [get_bd_intf_pins axi_dma_1/M_AXIS_MM2S] [get_bd_intf_pins rx_iq_dma_in_0/s00_axis]
+    connect_bd_net [get_bd_pins ps7/FCLK_CLK0]                   [get_bd_pins rx_iq_dma_in_0/s00_axis_aclk]
+    connect_bd_net [get_bd_pins rst_ps7_100M/peripheral_aresetn] [get_bd_pins rx_iq_dma_in_0/s00_axis_aresetn]
+    connect_bd_net [get_bd_pins ps7/FCLK_CLK1]                   [get_bd_pins rx_iq_dma_in_0/adc_clk]
+    connect_bd_net [get_bd_pins rst_adc/peripheral_reset]        [get_bd_pins rx_iq_dma_in_0/adc_rst]
+    connect_bd_net [get_bd_pins rx_iq_dma_in_0/adc_data]  [get_bd_pins rx_intf_0/adc_data]
+    connect_bd_net [get_bd_pins rx_iq_dma_in_0/adc_valid] [get_bd_pins rx_intf_0/adc_valid]
+}
+puts "### RX input: axi_dma_1/M_AXIS_MM2S -> [get_bd_intf_pins -of [get_bd_intf_nets -of [get_bd_intf_pins axi_dma_1/M_AXIS_MM2S]]]"
+
 validate_bd_design
 save_bd_design
 make_wrapper -files [get_files sys_stage4.bd] -top -force
@@ -80,6 +103,12 @@ puts "### STEP 4: block design valid, constraints added"
 
 # ---- synthesis, implementation, bitstream ----
 reset_run synth_1
+# IP runs left unfinished by an earlier launch (e.g. "couldn't read file ..._auto_pc_1.tcl") are not redone otherwise
+foreach r [get_runs -quiet -filter {IS_SYNTHESIS && NAME != synth_1}] {
+    if {[get_property PROGRESS $r] ne "100%" || [get_property NEEDS_REFRESH $r]} { puts "### resetting unfinished/out-of-date $r"; reset_run $r }
+}
+# default strategy left openofdm_rx's equalizer at WNS -0.096 ns once rx_iq_dma_in was added (+0.126 ns before)
+set_property strategy Performance_ExplorePostRoutePhysOpt [get_runs impl_1]
 launch_runs impl_1 -to_step write_bitstream -jobs 4
 wait_on_run impl_1
 puts "### STEP 5: synth [get_property STATUS [get_runs synth_1]] / impl [get_property STATUS [get_runs impl_1]]"
