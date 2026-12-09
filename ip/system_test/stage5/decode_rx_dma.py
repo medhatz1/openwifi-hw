@@ -27,8 +27,28 @@ def decode(buf):
     }
 
 
+def split_frames(buf):
+    """Board rx_dma.bin (all frames back to back) -> list of frame buffers. Each frame = 16-byte header + len, padded to 8."""
+    out, off = [], 0
+    while off + 16 <= len(buf):
+        ln = struct.unpack_from("<H", buf, off + 12)[0]
+        if ln == 0:
+            break
+        end = off + 16 + -(-ln // 8) * 8
+        out.append(buf[off:end])
+        off = end
+    return out
+
+
 def main():
-    words = [int(l.split()[0], 16) for l in Path(sys.argv[1]).read_text().split("\n") if l.strip()]
+    p = Path(sys.argv[1])
+    if p.suffix == ".bin":                     # binary file from the board (pynq_rx.py), not text
+        frames = split_frames(p.read_bytes())
+        ds = [decode(f) for f in frames]
+        print(f"{len(frames)} frames, lengths {sorted({d['len'] for d in ds})}, fcs_ok {sum(d['fcs_ok'] for d in ds)}/{len(ds)}, "
+              f"content_ok {sum(d['content_ok'] for d in ds)}/{len(ds)}")
+        return
+    words = [int(l.split()[0], 16) for l in p.read_text().split("\n") if l.strip()]
     buf = b"".join(struct.pack("<Q", w) for w in words)
     d = decode(buf)
     print(f"{len(words)} DMA words ({len(buf)} bytes)")
