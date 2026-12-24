@@ -1,14 +1,13 @@
 """RECEIVER only: feed IQ samples into the openwifi receiver on the ZC702 and save what it decodes.
 
 On the board, with sys_stage5.bit, sys_stage5.hwh, pynq_common.py and decode_rx_dma.py next to this script:
-    sudo python3 pynq_rx.py tx_out/tx_iq.bin [out_dir]
+    sudo python3 pynq_rx.py rx_iq.bin [out_dir] [--fc 5220]
 
-Input: int16 I,Q interleaved at 20 Msps (pynq_tx.py's tx_iq.bin, or GNU Radio: USRP Source -> Complex to
-Interleaved Short -> File Sink). Samples go PS -> axi_dma_1 MM2S -> rx_iq_dma_in -> rx_intf (AD9361 port, loopback off)
+Input: int16 I,Q interleaved at 20 Msps (ow_rx_headless.py cut output from the USRP, or pynq_tx.py's tx_iq.bin for a
+loopback check). --fc = the carrier in MHz, used by openofdm_rx's SFO correction. Samples go PS -> axi_dma_1 MM2S -> rx_iq_dma_in -> rx_intf (AD9361 port, loopback off)
 -> openofdm_rx -> rx_intf -> axi_dma_1 S2MM -> PS, one RX DMA packet per decoded frame (openwifi driver layout).
-The transmitter is not used. Sample scale: rx_intf reg11 (bb_gain) is set to 0, so samples are used as they are. Real
-USRP samples may need scaling to a similar level (board tx_iq.bin, 2026-12-08: peak |I| 24868, |Q| 28189); the right
-gain is still an open question.
+The transmitter is not used. Sample scale: rx_intf reg11 (bb_gain) is set to 0, so samples are used as they are.
+ow_rx_headless.py cut scales every USRP packet to RMS 7000, close to the board's own TX samples (RMS 7463, decoded 66/66).
 
 Output in out_dir:
     rx_dma.bin      raw RX DMA bytes of every frame (python decode_rx_dma.py rx_dma.bin)
@@ -16,8 +15,8 @@ Output in out_dir:
     rx_file.<ext>   the file rebuilt from frames sent by pynq_tx.py (good-FCS frames only, missing chunks = zeros);
                     .png / .jpg when the content says so, else .bin
 """
+import argparse
 import struct
-import sys
 import time
 from pathlib import Path
 
@@ -83,18 +82,26 @@ def file_ext(data):
 
 
 def main():
-    iq = np.fromfile(sys.argv[1], np.int16).reshape(-1, 2)
-    out = Path(sys.argv[2] if len(sys.argv) > 2 else "rx_out")
+    ap = argparse.ArgumentParser(description="IQ file -> openwifi receiver on the FPGA -> decoded frames + rebuilt file")
+    ap.add_argument("iq", help="int16 I,Q file: ow_rx_headless.py cut output, or pynq_tx.py tx_iq.bin")
+    ap.add_argument("out_dir", nargs="?", default="rx_out")
+    ap.add_argument("--fc", type=int, default=5220, help="carrier MHz the samples came from (openofdm_rx SFO "
+                    "correction; default 5220). At 5 Msps probably 4x the carrier (calculation, not tested)")
+    a = ap.parse_args()
+    iq = np.fromfile(a.iq, np.int16).reshape(-1, 2)
+    out = Path(a.out_dir)
     out.mkdir(exist_ok=True)
     mm, d1, allocate = c.open_board(c.DMA1)
     dma_in = c.SgDma(d1, False, SEG * 8, allocate)
     dma_rx = Slots(d1, True, SLOTS * Slots.MAXLEN, allocate)
     mm[c.RX_INTF].write(4 * 11, 0)                 # bb_gain: no shift (loopback is already off: init_hw)
+    mm[c.XPU].write(4 * 4, (1 << 16) | a.fc)       # xpu reg4 -> openofdm_rx Fc_in_MHz (init_hw wrote 2412)
 
     chunks, n = {}, 0
     with open(out / "rx_dma.bin", "wb") as f_rx, open(out / "rx_packets.csv", "w") as f_csv:
         f_csv.write("index,len,rate_idx,ht,fcs_ok,rssi_half_db,seq,total\n")
         for s in segments(iq):
+            c.reset_dma(d1)                        # S2MM with unused slots never halts on its own
             dma_rx.start(SLOTS * Slots.MAXLEN)
             dma_in.buf[:len(s) * 8] = iq_to_words(s)
             dma_in.start(len(s) * 8)

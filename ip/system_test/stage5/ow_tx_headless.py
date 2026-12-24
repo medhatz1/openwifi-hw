@@ -9,12 +9,15 @@ Check the samples without a USRP or GNU Radio (any PC with numpy):
 Based on Ahmed's ow_tx (USRP/openwifi_work/gnuradio in his repo): every packet is one burst with a packet_len tag and a
 tx_time tag a little in the future, so the USRP holds the whole packet before it plays it (no underflow inside a packet).
 The PS only has to keep up with the AVERAGE rate, (pad + packet) samples per interval, not 20 Msps.
+Samples stay int16 all the way (UHD cpu_format sc16): no float conversion on the ARM, which is the bottleneck
+(board 2026-12-13, fc32: clean at 2 ms, U/L from about 1.5-1.7 ms, i.e. about 2-2.5 Msps on average).
 
 Speed: start with --interval 2 (ms). Lower it step by step (1, 0.7, 0.5 ...) while the console shows no "U" (underflow)
 and no "L" (late). The last good value is the fastest this board can do. If "L" appears at the start, raise --lead.
 """
 import argparse
 import csv
+import faulthandler
 import time
 from pathlib import Path
 
@@ -40,15 +43,13 @@ def load_packets(iq_path):
 
 
 def make_bursts(packets, scale, pad_front, pad_tail):
-    """int16 packets -> complex64 bursts (1.0 = USRP full scale) with zeros around them. Refuses to clip."""
-    bursts = []
-    for p in packets:
-        x = ((p[:, 0] + 1j * p[:, 1]) * (scale / 32768.0)).astype(np.complex64)
-        bursts.append(np.concatenate([np.zeros(pad_front, np.complex64), x, np.zeros(pad_tail, np.complex64)]))
-    peak = max(float(np.abs(b).max()) for b in bursts)
-    if peak > 1.0:
-        raise ValueError("peak %.2f > 1.0 would clip in the USRP: lower --scale to %.2f or less" % (peak, scale / peak))
-    return bursts
+    """int16 packets -> scaled int16 bursts [n, 2] (32767 = USRP full scale) with zeros around them. Refuses to clip."""
+    peak = max(int(np.abs(p.astype(np.int32)).max()) for p in packets) * scale
+    if peak > 32767:
+        raise ValueError("peak %.2f > 1.0 would clip in the USRP: lower --scale to %.2f or less"
+                         % (peak / 32768, scale * 32767 / peak))
+    z0, z1 = np.zeros((pad_front, 2), np.int16), np.zeros((pad_tail, 2), np.int16)
+    return [np.concatenate([z0, np.round(p * scale).astype(np.int16), z1]) for p in packets]
 
 
 def schedule(bursts, interval_s, fs, repeat):
@@ -64,7 +65,7 @@ def schedule(bursts, interval_s, fs, repeat):
 def timeline(bursts, order, starts, fs):
     """What the USRP would send, gaps included (for --out)."""
     pos = [int(round(s * fs)) for s in starts]
-    out = np.zeros(pos[-1] + len(bursts[order[-1]]), np.complex64)
+    out = np.zeros((pos[-1] + len(bursts[order[-1]]), 2), np.int16)
     for k, p in zip(order, pos):
         out[p:p + len(bursts[k])] = bursts[k]
     return out
@@ -81,7 +82,7 @@ def run_usrp(bursts, order, starts, a):
 
     class Src(gr.sync_block):
         def __init__(self):
-            gr.sync_block.__init__(self, name="fpga_iq_bursts", in_sig=None, out_sig=[np.complex64])
+            gr.sync_block.__init__(self, name="fpga_iq_bursts", in_sig=None, out_sig=[(np.int16, 2)])  # = sc16
             self.i, self.k = 0, 0                                # next stream sample, next burst
 
         def work(self, input_items, output_items):
@@ -100,7 +101,7 @@ def run_usrp(bursts, order, starts, a):
             self.i += n
             return n
 
-    sink = uhd.usrp_sink("addr=" + a.addr, uhd.stream_args(cpu_format="fc32", otw_format=a.otw, channels=[0]),
+    sink = uhd.usrp_sink("addr=" + a.addr, uhd.stream_args(cpu_format="sc16", otw_format=a.otw, channels=[0]),
                          "packet_len")
     sink.set_samp_rate(a.rate)
     if abs(sink.get_samp_rate() - a.rate) > 1:
@@ -109,7 +110,8 @@ def run_usrp(bursts, order, starts, a):
     sink.set_normalized_gain(a.gain, 0)
     sink.set_antenna("TX/RX", 0)
     tb = gr.top_block()
-    tb.connect(Src(), sink)
+    src = Src()                    # keep a reference: GNU Radio holds only a weak handle to a Python block (segfault)
+    tb.connect(src, sink)
     sink.set_time_now(uhd.time_spec(0.0))
     t0 = time.time()
     tb.start()
@@ -122,6 +124,7 @@ def run_usrp(bursts, order, starts, a):
 
 
 def main():
+    faulthandler.enable()          # a crash inside GNU Radio prints the Python line it came from
     ap = argparse.ArgumentParser(description="pynq_tx.py IQ -> USRP, one timed burst per packet")
     ap.add_argument("iq", help="tx_iq.bin from pynq_tx.py (packets.csv must be beside it)")
     ap.add_argument("--addr", default="192.168.10.101", help="USRP address (default: Ahmed's TX N210)")
@@ -130,8 +133,8 @@ def main():
     ap.add_argument("--gain", type=float, default=0.7, help="USRP normalized TX gain 0..1")
     ap.add_argument("--scale", type=float, default=0.7, help="int16/32768 * scale (board peak ~28000 -> ~0.6)")
     ap.add_argument("--interval", type=float, default=2.0, help="ms between packet starts: lower = faster")
-    ap.add_argument("--pad-front", type=int, default=100, help="zero samples before each packet")
-    ap.add_argument("--pad-tail", type=int, default=100, help="zero samples after each packet")
+    ap.add_argument("--pad-front", type=int, default=20, help="zero samples before each packet (fewer = less ARM work)")
+    ap.add_argument("--pad-tail", type=int, default=20, help="zero samples after each packet")
     ap.add_argument("--repeat", type=int, default=1, help="send the file this many times")
     ap.add_argument("--lead", type=float, default=0.2, help="s from start to the first burst (raise if 'L' appears)")
     ap.add_argument("--otw", default="sc16", choices=("sc16", "sc8"), help="Ethernet sample format; sc8 = half the load")
@@ -147,10 +150,12 @@ def main():
     air = sum(len(p) for p in packets) * a.repeat / a.rate
     avg = sum(len(bursts[k]) for k in order) / total
     print("%d packets x %d, peak %.3f, every %.2f ms: file data %.2f Mb/s, on air %.0f%% of the time, "
-          "PS must feed %.2f Msps on average" % (len(packets), a.repeat, max(abs(b).max() for b in bursts),
+          "PS must feed %.2f Msps on average" % (len(packets), a.repeat,
+                                                  max(int(np.abs(b.astype(np.int32)).max()) for b in bursts) / 32768,
                                                   a.interval, data * 8 / total / 1e6, 100 * air / total, avg / 1e6))
     if a.out:
-        timeline(bursts, order, starts, a.rate).tofile(a.out)
+        tl = timeline(bursts, order, starts, a.rate).astype(np.float32) / 32768
+        (tl[:, 0] + 1j * tl[:, 1]).astype(np.complex64).tofile(a.out)
         print("wrote", a.out, "(complex64, %.0f Msps)" % (a.rate / 1e6))
     else:
         run_usrp(bursts, order, starts, a)

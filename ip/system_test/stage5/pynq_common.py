@@ -92,6 +92,14 @@ def init_hw(mm):
     w(rxi, 2, 0); w(txi, 14, 0x4); w(rxi, 0, 0)            # openwifi_start: release RX M AXIS
 
 
+def reset_dma(dma):
+    """Soft reset of one AXI DMA (both channels). Also the only way to stop an S2MM channel that still has free
+    descriptors: it keeps waiting for data and never halts (board 2026-12-13, 'DMA channel 0x30 does not halt')."""
+    dma.write(0x00, 4)
+    while dma.read(0x00) & 4:
+        pass
+
+
 def open_board(dma_addr):
     """Load sys_stage5.bit (Overlay also sets FCLK0 100 MHz / FCLK1 40 MHz from the .hwh), reset one DMA, init registers.
     Returns (register MMIOs by address, DMA MMIO, pynq allocate)."""
@@ -99,8 +107,6 @@ def open_board(dma_addr):
     Overlay(str(Path(__file__).with_name("sys_stage5.bit")))
     mm = {a: MMIO(a, 0x1000) for a in (OFDM_TX, TX_INTF, RX_INTF, OFDM_RX, XPU, SIDE_CH)}
     dma = MMIO(dma_addr, 0x1000)
-    dma.write(0x00, 4)                                     # reset the DMA (both channels)
-    while dma.read(0x00) & 4:
-        pass
+    reset_dma(dma)
     init_hw(mm)
     return mm, dma, allocate

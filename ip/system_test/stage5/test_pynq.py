@@ -113,10 +113,11 @@ try:
 except ValueError:
     pass
 
-# bursts: zeros around each packet, board peak 28189 * 0.7 / 32768 = 0.602; scale 2.0 would clip -> refused
+# bursts stay int16 (UHD sc16): zeros around each packet, board peak 28189 * 0.7 / 32768 = 0.602; scale 2.0 would clip
 b = o.make_bursts(got, 0.7, 2, 3)
-assert [len(x) for x in b] == [10, 8] and b[1][2] == np.complex64((28189 + 7j) * 0.7 / 32768) and b[0][0] == 0
-assert abs(max(abs(x).max() for x in b) - 0.602) < 0.001
+assert [len(x) for x in b] == [10, 8] and all(x.dtype == np.int16 for x in b)
+assert list(b[1][2]) == [round(28189 * 0.7), round(7 * 0.7)] and list(b[0][0]) == [0, 0] and list(b[0][-1]) == [0, 0]
+assert abs(max(np.abs(x.astype(np.int32)).max() for x in b) / 32768 - 0.602) < 0.001
 try:
     o.make_bursts(got, 2.0, 2, 3); raise AssertionError("clipping not caught")
 except ValueError:
@@ -125,6 +126,6 @@ except ValueError:
 # schedule: one burst every interval, never closer than the burst itself; repeat sends the list again
 order, starts = o.schedule([np.zeros(10), np.zeros(30)], 1e-6, 10e6, 2)     # interval 10 samples
 assert order == [0, 1, 0, 1] and np.allclose(starts, [0, 1e-6, 4e-6, 5e-6])
-tl = o.timeline([np.ones(2, np.complex64), 2 * np.ones(3, np.complex64)], [0, 1, 0], [0, 4e-7, 1e-6], 10e6)
-assert list(tl.real) == [1, 1, 0, 0, 2, 2, 2, 0, 0, 0, 1, 1]
+tl = o.timeline([np.ones((2, 2), np.int16), 2 * np.ones((3, 2), np.int16)], [0, 1, 0], [0, 4e-7, 1e-6], 10e6)
+assert list(tl[:, 0]) == [1, 1, 0, 0, 2, 2, 2, 0, 0, 0, 1, 1] and tl.dtype == np.int16
 print("all checks passed")
