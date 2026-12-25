@@ -1,7 +1,7 @@
 # STAGE 3: the full openwifi PL (6 IPs) without the radio and the ARM:
 #   openofdm_tx, tx_intf, rx_intf (internal loopback), openofdm_rx, xpu, side_ch
 # Wiring is copied automatically from openwifi's own block design script (openwifi_ip_ultra_scale.tcl)
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 catch {close_sim -force}
 catch {close_project}
 

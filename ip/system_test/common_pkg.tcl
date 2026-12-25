@@ -1,5 +1,5 @@
 # Shared helpers for the system_test stages
-set IP    C:/Users/20103/Desktop/openwifi-hw/ip
+set IP    [file normalize [file join [file dirname [file normalize [info script]]] ..]]  ;# this repo's ip/ folder
 set PART  xc7z020clg484-1          ;# ZC702. For ZC706 use xc7z045ffg900-2
 set REPO  $IP/ip_repo_local
 set BUILD $IP/system_test/build

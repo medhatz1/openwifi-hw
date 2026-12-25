@@ -4,7 +4,7 @@
 #  - bus crossings between 100 MHz and 40 MHz constrained like upstream (stage5_board.xdc)
 # Usage: vivado -mode batch -source build_stage5_board.tcl
 # The stage 4 project is copied, not changed.
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 set OUT $IP/system_test/stage5
 catch {close_sim -force}
 catch {close_project}

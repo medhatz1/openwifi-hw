@@ -1,5 +1,5 @@
 # STAGE 1: openofdm_tx IP -> rate_adapter -> openofdm_rx IP, in one block design
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 catch {close_sim -force}
 catch {close_project}
 

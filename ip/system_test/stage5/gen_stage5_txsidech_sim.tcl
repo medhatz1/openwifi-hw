@@ -1,6 +1,6 @@
 # Generate (do not run) the xsim scripts for the TX -> side_ch testbench.
 # Used when Vivado in batch mode cannot spawn compile.bat; run_txsidech_sim.ps1 then runs the scripts.
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 set S5 $IP/system_test/stage5
 file mkdir $S5/sim
 catch {close_sim -force}

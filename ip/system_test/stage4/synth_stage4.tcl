@@ -1,5 +1,5 @@
 # Synthesis of the full stage-4 system and utilization report (no pin constraints yet -> synthesis only)
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 if {[catch {current_project} p] || $p ne "stage4"} { catch {close_project}; open_project $BUILD/stage4/stage4.xpr }
 generate_target all [get_files sys_stage4.bd]
 reset_run synth_1

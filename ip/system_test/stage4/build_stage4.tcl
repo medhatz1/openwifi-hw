@@ -1,6 +1,6 @@
 # STAGE 4: full system for the ZC702 board: Zynq PS (ARM) + 2 AXI DMA + the 6 openwifi IPs.
 # The radio (AD9361) side is left as external ports. Then synthesis + utilization report.
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 catch {close_sim -force}
 catch {close_project}
 

@@ -1,5 +1,5 @@
 # Drive adc_rst / dac_rst (radio clock domain resets, active high) from a reset block on adc_clk
-source C:/Users/20103/Desktop/openwifi-hw/ip/system_test/common_pkg.tcl
+source [file join [file dirname [file normalize [info script]]] .. common_pkg.tcl]
 if {[catch {current_project} p] || $p ne "stage4"} { catch {close_project}; open_project $BUILD/stage4/stage4.xpr }
 open_bd_design [get_files sys_stage4.bd]
 if {[llength [get_bd_cells -quiet rst_adc]] == 0} {
