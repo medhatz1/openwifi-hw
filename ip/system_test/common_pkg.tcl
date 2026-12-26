@@ -8,6 +8,7 @@ proc package_rtl {name top files} {
     global PART REPO BUILD
     create_project -force pkg_$name $BUILD/pkg_$name -part $PART
     add_files -norecurse $files
+    foreach p [get_files -quiet *open_viterbi/pkg_*.vhd] { set_property library dec_viterbi $p }   ;# Creonic packages live in library dec_viterbi
     set_property top $top [current_fileset]
     update_compile_order -fileset sources_1
     ipx::package_project -root_dir $REPO/$name -vendor openwifi.local -library user \
@@ -35,7 +36,9 @@ proc rx_files {} {
     foreach x {atan_lut/atan_lut.xci complex_multiplier/complex_multiplier.xci deinter_lut/deinter_lut.xci
                div_for_rotafft/div_for_rotafft.xci div_gen_csi_over_nova/div_gen_csi_over_nova.xci
                div_gen_new/src/div_gen_div_gen_0_0/div_gen_div_gen_0_0.xci div_gen_new/src/div_gen_xlslice_0_0/div_gen_xlslice_0_0.xci
-               rot_lut/rot_lut.xci viterbi/viterbi_v7_0.xci xfft/xfft_v9.xci} { lappend f $R/ip_repo/$x }
+               rot_lut/rot_lut.xci xfft/xfft_v9.xci} { lappend f $R/ip_repo/$x }
+    # open Viterbi decoder (Creonic, GPL) instead of the AMD viterbi_v7_0 IP; selected in common_params.v
+    foreach v [glob $R/verilog/open_viterbi/*.vhd] { lappend f $v }
     return $f
 }
 
