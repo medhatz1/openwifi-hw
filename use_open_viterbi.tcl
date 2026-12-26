@@ -17,6 +17,9 @@ foreach f [glob $VDIR/pkg_*.vhd] { set_property library dec_viterbi [get_files $
 foreach fs {sources_1 sim_1} {
     set d [get_property verilog_define [get_filesets $fs]]
     if {[lsearch $d OPEN_VITERBI] < 0} { set_property verilog_define [concat $d OPEN_VITERBI] [get_filesets $fs] }
+    set d [get_property verilog_define [get_filesets $fs]]
+    set i [lsearch $d USE_XILINX_VITERBI]
+    if {$i >= 0} { set_property verilog_define [lreplace $d $i $i] [get_filesets $fs] }
 }
 # 4. disable the licensed AMD Viterbi IP
 foreach x [get_files -quiet -all *viterbi_v7_0.xci] { set_property is_enabled false $x }
