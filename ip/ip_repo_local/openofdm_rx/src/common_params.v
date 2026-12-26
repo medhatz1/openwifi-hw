@@ -1,3 +1,11 @@
+// Viterbi decoder selection for ofdm_decoder.v: the open Creonic dec_viterbi (default, no AMD licence)
+// or the AMD viterbi_v7_0 IP when USE_XILINX_VITERBI is defined (use_xilinx_viterbi.tcl does that).
+`ifndef USE_XILINX_VITERBI
+`ifndef OPEN_VITERBI
+`define OPEN_VITERBI
+`endif
+`endif
+
 //////////////////////////////////////////////////////////////////////////
 // PI DEFINITION
 //////////////////////////////////////////////////////////////////////////

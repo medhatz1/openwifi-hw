@@ -202,14 +202,14 @@ wire [6:0] idle_wire_7bit;
 `ifdef OPEN_VITERBI
 // Open-source Viterbi decoder (Creonic GmbH, GPL-2.0, adapted for openwifi by Baiming Zhang)
 // source: https://github.com/BaimingZhang26213/viterbi_decoder  (files in verilog/open_viterbi)
-// byte1 = conv_in0 (polynomial 91 = 133 octal), byte0 = conv_in1 (polynomial 121 = 171 octal)
-// tuser bit i erases byte i, so the erase bits are swapped to stay paired with their soft bits
+// inputs in the same order as the AMD core: byte1 = conv_in1, byte0 = conv_in0, erase bits not swapped
+// (previous swapped version kept in ip/openofdm_rx/ofdm_decoder.v.before_youssef_swap)
 dec_viterbi viterbi_inst (
   .aclk(clock),
   .aresetn(~vit_clr),
   .s_axis_input_tvalid(conv_in_stb_dly),
-  .s_axis_input_tdata({5'b0,conv_in0_dly,5'b0,conv_in1_dly}),
-  .s_axis_input_tuser({6'b0,conv_erase_dly[0],conv_erase_dly[1]}),
+  .s_axis_input_tdata({5'b0,conv_in1_dly,5'b0,conv_in0_dly}),  // un-swapped, same as AMD (suggested by Youssef)
+  .s_axis_input_tuser({6'b0,conv_erase_dly}),
   .s_axis_input_tready(vit_rdy),
   .m_axis_output_tvalid(m_axis_data_tvalid),
   .m_axis_output_tdata({idle_wire_7bit, conv_decoder_out})
