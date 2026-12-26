@@ -781,4 +781,15 @@ byte_to_word_fcs_sn_insert byte_to_word_fcs_sn_insert_inst (
 );
 */
 
+`ifdef OPEN_VITERBI
+// probe: decoder input beats offered while the open Viterbi core is not ready (those beats are lost)
+integer vit_lost = 0;
+always @(posedge clock) begin
+  if (dot11_inst.ofdm_decoder_inst.conv_in_stb_dly && !dot11_inst.ofdm_decoder_inst.vit_rdy && dot11_inst.ofdm_decoder_inst.reset == 0) begin
+    vit_lost = vit_lost + 1;
+    if (vit_lost <= 20) $display("OPEN_VITERBI: tready low with tvalid high at %t, dot11 state=%d, lost so far=%0d", $time, dot11_inst.state, vit_lost);
+  end
+end
+`endif
+
 endmodule
