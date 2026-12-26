@@ -1,5 +1,5 @@
 # Switch openofdm_rx to the open-source Viterbi decoder (no AMD license needed)
-set ROOT C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_rx
+set ROOT [file dirname [file normalize [info script]]]
 set VDIR $ROOT/verilog/open_viterbi
 catch {close_sim -force}
 if {[catch {current_project} p] || $p ne "openofdm_rx"} {

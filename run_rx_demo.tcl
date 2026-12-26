@@ -1,5 +1,5 @@
 # One-command receiver demo: open project, run simulation, show RX_result waveform
-set ROOT C:/Users/20103/Desktop/openwifi-hw/ip/openofdm_rx
+set ROOT [file dirname [file normalize [info script]]]
 catch {close_sim -force}
 if {[catch {current_project} p] || $p ne "openofdm_rx"} {
     catch {close_project}
