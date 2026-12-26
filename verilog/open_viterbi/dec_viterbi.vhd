@@ -130,11 +130,14 @@ architecture rtl of dec_viterbi is
 	--------------------------------------
 	gen_llr : for i in NUMBER_PARITY_BITS - 1 downto 0 generate
 	begin
-    input_tllr(8 * i + BW_LLR_INPUT - 1) <= s_axis_input_tdata(8 * i + BW_LLR_INPUT - 2) when s_axis_input_tuser(i) = '0' else
-	                                          '1';
-	input_tllr(8 * i + BW_LLR_INPUT - 2 downto 8 * i + 1) <= (others =>'1') when s_axis_input_tuser(i) = '1' else
-	                                                          NOT s_axis_input_tdata(8 * i + BW_LLR_INPUT - 3 downto 8 * i) when s_axis_input_tdata(8 * i + BW_LLR_INPUT - 2) = '1' else
-	                                                          s_axis_input_tdata(8 * i + BW_LLR_INPUT - 3 downto 8 * i);
+	-- openwifi delivers 3-bit offset-binary soft values v in tdata(8i+2 downto 8i)
+	-- (0 = strongest 0, 7 = strongest 1; the same "Offset_Binary" format the AMD core is configured for).
+	-- Map v to the symmetric LLR 6 - 2v = (v(2), not v(1), not v(0), '0'); branch_distance adds 1, giving +7 .. -7.
+	-- An erasure (tuser(i) = '1') gives -1, i.e. 0 after the +1: no contribution to the branch metric.
+	-- (The previous code read v as sign-magnitude, which inverted the confidence of values 0..3.)
+	input_tllr(8 * i + BW_LLR_INPUT - 1) <= '1' when s_axis_input_tuser(i) = '1' else s_axis_input_tdata(8 * i + 2);
+	input_tllr(8 * i + BW_LLR_INPUT - 2 downto 8 * i + 1) <= (others => '1') when s_axis_input_tuser(i) = '1' else
+	                                                          NOT s_axis_input_tdata(8 * i + 1 downto 8 * i);
 	input_tllr(8 * i) <= '1' when s_axis_input_tuser(i) = '1' else '0';
 	end generate gen_llr;
 	

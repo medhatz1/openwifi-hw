@@ -10,4 +10,4 @@ cd "$(dirname "$0")"; SRC=..
 "$V/xelab.bat" -L dec_viterbi tb_dec_viterbi -s tb >> compile.log
 args=""; for a in "$@"; do args="$args -testplusarg $a"; done
 "$V/xsim.bat" tb -R $args 2>&1 | grep -E "RESULT|Error|Fatal"
-rm -rf xsim.dir compile.log xelab.log xvhdl.log xvlog.log xsim*.jou xsim*.log dfx_runtime.txt .Xil
+rm -rf xsim.dir compile.log xelab.log xvhdl.log xvlog.log xsim*.jou xsim*.log *.pb dfx_runtime.txt .Xil

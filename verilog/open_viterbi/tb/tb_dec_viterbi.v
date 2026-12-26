@@ -4,7 +4,7 @@
 // (openwifi format: bit1 -> 7, bit0 -> 0, flush = 3) -> dec_viterbi -> compare.
 // plusargs: +RATE=12|34|56  +HOLD=1 (respect tready) | 0 (ignore it, like openwifi)
 //           +SWAP=1 (swap A/B bytes)  +SOFT=1 (use weak values 3/4 instead of 0/7)
-//           +N=<bits>  +SEED=<n>
+//           +NOISE<n>: add Gaussian noise, sigma = n/10 of the symbol amplitude, quantised like openwifi (7 levels)
 module tb_dec_viterbi;
 reg clk = 0; always #5 clk = ~clk;
 reg aresetn = 0;
@@ -17,7 +17,7 @@ dec_viterbi dut (
   .s_axis_input_tready(tready),
   .m_axis_output_tvalid(ovalid), .m_axis_output_tdata(odata));
 
-integer rate, hold, swap, soft, N, seed, i, k, ap, nbits;
+integer rate, hold, swap, soft, N, seed, i, k, ap, nbits, noise10, raw;
 integer n_out = 0, n_err = 0, first_err = -1, lost = 0, t_first_in = 0, t_first_out = -1;
 reg [0:4095] bits;        // source bits (incl. 6 tail zeros)
 reg [0:4095] A, B;        // encoded parity streams
@@ -26,6 +26,13 @@ reg [2:0] va, vb; reg ea, eb;
 reg done = 0;
 
 function [2:0] sv; input b; input weak; begin sv = b ? (weak ? 3'd4 : 3'd7) : (weak ? 3'd3 : 3'd0); end endfunction
+// noisy soft value: bit 1 -> -1000, bit 0 -> +1000, plus N(0, sigma); 7 thresholds at multiples of 250 like demodulate.v
+function [2:0] nz; input b; begin
+  raw = (b ? -1000 : 1000) + $dist_normal(seed, 0, noise10 * 100);
+  nz = raw < -750 ? 3'd7 : raw < -500 ? 3'd6 : raw < -250 ? 3'd5 : raw < 0 ? 3'd4 :
+       raw <  250 ? 3'd3 : raw <  500 ? 3'd2 : raw <  750 ? 3'd1 : 3'd0;
+end endfunction
+function [2:0] s2; input b; begin s2 = noise10 ? nz(b) : sv(b, soft); end endfunction
 
 // one AXI-stream beat; if hold==0 push one per clock regardless of tready (openwifi behaviour)
 task send; input [2:0] a; input [2:0] b; input ea_; input eb_; begin
@@ -52,7 +59,8 @@ initial begin
   hold = $test$plusargs("NOHOLD") ? 0 : 1;
   swap = $test$plusargs("SWAP") ? 1 : 0;
   soft = $test$plusargs("SOFT") ? 1 : 0;
-  N = 600; seed = 1;
+  if (!$value$plusargs("NOISE%d", noise10)) noise10 = 0;
+  N = noise10 ? 4000 : 600; seed = 1;
   nbits = N + 6;
   // random data + 6 tail zeros, K=7 encoder
   sr = 0;
@@ -70,17 +78,17 @@ initial begin
   i = 0;
   while (i < nbits) begin
     if (rate == 12) begin
-      send(sv(A[i],soft), sv(B[i],soft), 0, 0); i = i + 1;
+      send(s2(A[i]), s2(B[i]), 0, 0); i = i + 1;
     end else if (rate == 34) begin // a1 b1 a2 b3 : pairs (a1,b1) (a2,E) (E,b3)
-      send(sv(A[i],soft), sv(B[i],soft), 0, 0);
-      send(sv(A[i+1],soft), 3'd3, 0, 1);
-      send(3'd3, sv(B[i+2],soft), 1, 0); i = i + 3;
+      send(s2(A[i]), s2(B[i]), 0, 0);
+      send(s2(A[i+1]), 3'd3, 0, 1);
+      send(3'd3, s2(B[i+2]), 1, 0); i = i + 3;
     end else begin // 5/6: a1 b1 a2 b3 a4 b5 : (a1,b1) (a2,E) (E,b3) (a4,E) (E,b5)
-      send(sv(A[i],soft), sv(B[i],soft), 0, 0);
-      send(sv(A[i+1],soft), 3'd3, 0, 1);
-      send(3'd3, sv(B[i+2],soft), 1, 0);
-      send(sv(A[i+3],soft), 3'd3, 0, 1);
-      send(3'd3, sv(B[i+4],soft), 1, 0); i = i + 5;
+      send(s2(A[i]), s2(B[i]), 0, 0);
+      send(s2(A[i+1]), 3'd3, 0, 1);
+      send(3'd3, s2(B[i+2]), 1, 0);
+      send(s2(A[i+3]), 3'd3, 0, 1);
+      send(3'd3, s2(B[i+4]), 1, 0); i = i + 5;
     end
   end
   // flush like openwifi: constant (3,3), no erase, every clock
@@ -88,8 +96,8 @@ initial begin
   tvalid <= 0;
   repeat (300) @(posedge clk);
   done = 1;
-  $display("RESULT rate=%0d hold=%0d swap=%0d soft=%0d N=%0d : out=%0d err=%0d first_err=%0d lost_beats=%0d latency_ns=%0d",
-           rate, hold, swap, soft, nbits, n_out, n_err, first_err, lost, t_first_out - t_first_in);
+  $display("RESULT rate=%0d hold=%0d swap=%0d soft=%0d noise=%0d N=%0d : out=%0d err=%0d first_err=%0d lost_beats=%0d latency_ns=%0d",
+           rate, hold, swap, soft, noise10, nbits, n_out, n_err, first_err, lost, t_first_out - t_first_in);
   $finish;
 end
 endmodule
